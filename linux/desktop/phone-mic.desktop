@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Phone Mic
+Name[zh_CN]=Phone Mic 手机麦克风
+Comment=Pair a phone with the local PipeWire input
+Comment[zh_CN]=扫码连接手机，查看虚拟麦克风的输入电平
+Exec="@HOME@/.local/lib/phone-mic/panel.py"
+Icon=@HOME@/.local/lib/phone-mic/phone-mic.png
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=Microphone;Audio;麦克风;收音;
+StartupNotify=false

@@ -1,0 +1,142 @@
+--- driver/upstream/BlackHole.c	2026-12-15 19:33:31
++++ .cache/PhoneMic.c	2026-12-15 19:35:17
+@@ -1,3 +1,4 @@
++// Phone Mic, 2026-12-15. Split input/output ownership, UID checks and scope filtering.
+ /*
+      File: BlackHole.c
+   
+@@ -435,15 +436,7 @@
+ static AudioServerPlugInDriverRef            gAudioServerPlugInDriverRef                = &gAudioServerPlugInDriverInterfacePtr;
+ 
+ 
+-#define RETURN_FORMATTED_STRING(_string_fmt)                          \
+-if(kHas_Driver_Name_Format)                                           \
+-{                                                                     \
+-	return CFStringCreateWithFormat(NULL, NULL, CFSTR(_string_fmt), kNumber_Of_Channels); \
+-}                                                                     \
+-else                                                                  \
+-{                                                                     \
+-	return CFStringCreateWithCString(NULL, _string_fmt, kCFStringEncodingUTF8); \
+-}
++#define RETURN_FORMATTED_STRING(_string_fmt) return CFStringCreateWithCString(NULL, _string_fmt, kCFStringEncodingUTF8);
+ 
+ static CFStringRef get_box_uid(void)          { RETURN_FORMATTED_STRING(kBox_UID) }
+ static CFStringRef get_device_uid(void)       { RETURN_FORMATTED_STRING(kDevice_UID) }
+@@ -780,7 +773,7 @@
+ 	//	set the box name directly as a last resort
+ 	if(gBox_Name == NULL)
+ 	{
+-		gBox_Name = CFSTR("BlackHole Box");
++		gBox_Name = CFSTR("Phone Mic Box");
+ 	}
+ 	
+ 	//	calculate the host ticks per frame
+@@ -1503,25 +1496,13 @@
+ 			//	qualifier doesn't match any devices. In such case, kAudioObjectUnknown is
+ 			//	the object ID to return.
+ 			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToBox");
+-			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToBox");
++			FailWithAction(inQualifierDataSize != sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToBox");
+ 			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToBox");
+ 
+ 			CFStringRef boxUID = get_box_uid();
+ 
+ 			if(CFStringCompare(*((CFStringRef*)inQualifierData), boxUID, 0) == kCFCompareEqualTo)
+ 			{
+-				CFStringRef formattedString = CFStringCreateWithFormat(NULL, NULL, CFSTR(kBox_UID), kNumber_Of_Channels);
+-				if(CFStringCompare(*((CFStringRef*)inQualifierData), formattedString, 0) == kCFCompareEqualTo)
+-				{
+-					*((AudioObjectID*)outData) = kObjectID_Box;
+-				}
+-				else
+-				{
+-					*((AudioObjectID*)outData) = kAudioObjectUnknown;
+-				}
+-				*outDataSize = sizeof(AudioObjectID);
+-				CFRelease(formattedString);
+-
+ 				*((AudioObjectID*)outData) = kObjectID_Box;
+ 			}
+ 			else
+@@ -1567,7 +1548,7 @@
+ 			//	qualifier doesn't match any devices. In such case, kAudioObjectUnknown is
+ 			//	the object ID to return.
+ 			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToDevice");
+-			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToDevice");
++			FailWithAction(inQualifierDataSize != sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToDevice");
+ 			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToDevice");
+             
+             
+@@ -2704,33 +2685,21 @@
+ 
+             theNumberItemsToFetch = minimum(inDataSize / sizeof(AudioObjectID), device_control_list_size(inAddress->mScope, inObjectID));
+ 
+-            //    fill out the list with as many objects as requested
+-            switch (inObjectID) {
+-                case kObjectID_Device:
+-                    pthread_mutex_lock(&gPlugIn_StateMutex);
+-                    for (UInt32 i = 0, k = 0; k < theNumberItemsToFetch; i++)
+-                    {
+-                        // TODO remove hack! There must be a better way than looking for a fixed i
+-                        if ((kDevice_ObjectList[i].type == kObjectType_Control) && !(!gPitch_Adjust_Enabled && kDevice_ObjectList[i].id==kObjectID_Pitch_Adjust))
+-                        {
+-                            ((AudioObjectID*)outData)[k++] = kDevice_ObjectList[i].id;
+-                        }
+-                    }
+-                    pthread_mutex_unlock(&gPlugIn_StateMutex);
+-                    break;
+-
+-                case kObjectID_Device2:
+-                    for (UInt32 i = 0, k = 0; k < theNumberItemsToFetch; i++)
+-                    {
+-                        if ((kDevice_ObjectList[i].type == kObjectType_Control) && !(!gPitch_Adjust_Enabled && kDevice_ObjectList[i].id==kObjectID_Pitch_Adjust))
+-                        {
+-                            ((AudioObjectID*)outData)[k++] = kDevice2_ObjectList[i].id;
+-                        }
++            // Both directions have separate control objects. Honor the requested scope.
++            {
++                const struct ObjectInfo *items = inObjectID == kObjectID_Device ? kDevice_ObjectList : kDevice2_ObjectList;
++                const UInt32 n = inObjectID == kObjectID_Device ? kDevice_ObjectListSize : kDevice2_ObjectListSize;
++                UInt32 k = 0;
++                for (UInt32 i = 0; i < n && k < theNumberItemsToFetch; ++i) {
++                    if (items[i].type == kObjectType_Control &&
++                        (items[i].scope == inAddress->mScope || inAddress->mScope == kAudioObjectPropertyScopeGlobal)) {
++                        ((AudioObjectID*)outData)[k++] = items[i].id;
+                     }
+-                    break;
++                }
++                theNumberItemsToFetch = k;
+             }
+ 
+-			//	report how much we wrote
++            //	report how much we wrote
+ 			*outDataSize = theNumberItemsToFetch * sizeof(AudioObjectID);
+ 			break;
+ 
+@@ -3113,7 +3082,7 @@
+ 		case kAudioObjectPropertyOwner:
+ 			//	The stream's owner is the device object
+ 			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the stream");
+-			*((AudioObjectID*)outData) = kObjectID_Device;
++			*((AudioObjectID*)outData) = inObjectID == kObjectID_Stream_Output ? kObjectID_Device2 : kObjectID_Device;
+ 			*outDataSize = sizeof(AudioObjectID);
+ 			break;
+ 			
+@@ -3773,7 +3742,7 @@
+ 				case kAudioObjectPropertyOwner:
+ 					//	The control's owner is the device object
+ 					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the volume control");
+-					*((AudioObjectID*)outData) = kObjectID_Device;
++					*((AudioObjectID*)outData) = inObjectID == kObjectID_Volume_Output_Master ? kObjectID_Device2 : kObjectID_Device;
+ 					*outDataSize = sizeof(AudioObjectID);
+ 					break;
+ 					
+@@ -3901,7 +3870,7 @@
+ 				case kAudioObjectPropertyOwner:
+ 					//	The control's owner is the device object
+ 					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "BlackHole_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the mute control");
+-					*((AudioObjectID*)outData) = kObjectID_Device;
++					*((AudioObjectID*)outData) = inObjectID == kObjectID_Mute_Output_Master ? kObjectID_Device2 : kObjectID_Device;
+ 					*outDataSize = sizeof(AudioObjectID);
+ 					break;
+ 					

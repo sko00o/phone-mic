@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Phone Mic · {{.Name}} 配对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08181a;color:#eef9f5;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;display:grid;min-height:100svh;place-items:center;padding:26px}
+main{width:min(790px,100%)}header,.device,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:0 0 24px}header b{font-size:22px;letter-spacing:-.8px;display:flex;align-items:center;gap:12px}svg{width:30px;height:30px;color:#8af6c9}
+.device{border-radius:20px;background:#153c37;padding:5px 15px;font-size:13px;color:#98f3cf}section{background:linear-gradient(120deg,#133438,#112629);border-radius:27px;padding:32px;border:1px solid #234244}
+.qr{flex-shrink:0;text-align:center;width:246px;max-width:100%}.qr img{display:block;width:100%;border-radius:16px;background:white}.pin{margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:center;color:#adcbc7;font-size:13px}.pin b{letter-spacing:3px;font:600 21px/1.4 ui-monospace,monospace;color:#edfaf5}.row{gap:38px}h1{font-size:clamp(22px,4vw,29px);line-height:1.35;margin:0 0 20px;letter-spacing:-.8px}ol{padding:0;margin:0;list-style:none;counter-reset:steps}li{position:relative;padding-left:36px;counter-increment:steps;color:#c3dcd8}li+li{margin-top:14px}li::before{content:counter(steps);position:absolute;left:0;top:1px;display:grid;place-items:center;color:#98f3cf;font:600 13px/1 system-ui;background:#1c4844;border-radius:50%;width:25px;height:25px}strong{color:white;font-weight:600}code{font:14px/1.65 ui-monospace,monospace;color:#a1f8d4;overflow-wrap:anywhere;user-select:all}details{border-top:1px solid #2b4949;margin-top:24px;padding:17px 0 0;color:#bad0cc;font-size:14px}summary{cursor:pointer;color:#a1f8d4;font-weight:600}details p{margin:12px 0 3px}details a{color:#a1f8d4}footer{margin:16px 4px 0;color:#91ada9;font-size:13px}footer b{color:#ffdbad;font-weight:500}
+@media(max-width:660px){body{padding:16px}header{margin-bottom:16px}section{padding:22px}.row{flex-direction:column;gap:25px}.device{padding:4px 10px}header b{font-size:20px}.qr{width:210px}}
+</style>
+</head>
+<body>
+<main>
+<header><b><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M4 13v4m6-9v13m7-17v20m7-16v13m6-8v4M10 26q7 7 14 0"/></svg> Phone Mic</b><span class="device">{{.Name}} · Linux</span></header>
+<section>
+<div class="row">
+<div class="qr"><img src="data:image/png;base64,{{.QR}}" alt="手机配对二维码"><div class="pin">配对码 <b>{{slice .PIN 0 4}} {{slice .PIN 4}}</b></div></div>
+<div><h1>让手机为 {{.Name}} 收音</h1><ol>
+<li>手机连接同一局域网，用相机扫码，也可以在 Safari 或 Chrome 输入<br><code>{{.Address}}</code></li>
+<li>点击<strong>「开始传音」</strong>，允许浏览器使用麦克风，保持网页在前台。</li>
+<li>在 {{.Name}} 的通话、录音或浏览器应用中选择 <strong>Phone Mic</strong>。结束时在手机点「结束传音」。</li>
+</ol></div></div>
+<details><summary>首次连接时，手机提示证书不受信任</summary>
+<p>本机为 {{.Name}} 生成了独立证书。核对手机地址和指纹，无法确认时请停止。若手机要求先信任证书，可把同目录下的 <a href="./PhoneMic-Root.cer" download="PhoneMic-Root.cer">PhoneMic-Root.cer</a> 通过隔空投送或 USB 传到自己的手机。此操作会改变手机的信任设置，按需选择。</p>
+<p>iPhone 可在「设置 → 通用 → VPN 与设备管理」检查并安装描述文件，再到「通用 → 关于本机 → 证书信任设置」确认信任。Android 在设置里搜索「安装证书」，选择已核对的 CA 证书。停止使用后可移除这张证书。</p>
+<p>本地根证书 SHA-256</p><code>{{.Root}}</code><p>网站证书 SHA-256</p><code>{{.Leaf}}</code>
+</details>
+</section>
+<footer><b>请勿分享此页面或二维码。</b> 这是本地配对页。服务器重启或更换配对码后，请重新获取配对页。</footer>
+</main>
+</body>
+</html>

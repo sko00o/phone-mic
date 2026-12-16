@@ -1,0 +1,53 @@
+:root{color-scheme:dark;--accent:#92f6cc;--fg:#f2f9f7;--dim:#a1bcba;--line:#264247;background:#091d22;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% 38%,#113b3b 0%,transparent 61%);-webkit-tap-highlight-color:transparent}
+main{width:min(100%,480px);margin:auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding:max(22px,env(safe-area-inset-top)) 24px max(22px,env(safe-area-inset-bottom));gap:20px}
+header,.brand,.line,footer,#pill{display:flex;align-items:center}
+header,.line{justify-content:space-between}
+.brand{font-size:21px;letter-spacing:-.75px;gap:9px;font-weight:650}
+.brand svg{color:var(--accent);width:30px;height:30px}
+#pill{font-size:12px;gap:7px;padding:7px 11px;border-radius:18px;color:var(--accent);background:#163839}
+#pill:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.center,#action,footer{text-align:center}
+h1{font-size:clamp(27px,4svh,36px);margin:0 0 10px;letter-spacing:-.7px}
+p{margin:0;font-size:15px;color:var(--dim);line-height:1.6}
+button,input{font:inherit;border:0;outline-offset:5px;border-radius:16px}
+button{cursor:pointer;font-weight:600;touch-action:manipulation;color:inherit}
+button:disabled{opacity:.5}
+button:active{transform:scale(.97)}
+#mic{width:clamp(112px,21svh,188px);aspect-ratio:1;display:grid;place-items:center;margin:clamp(26px,5svh,46px) auto 24px;border-radius:100%;background:var(--accent);color:#093830;box-shadow:0 0 0 9px #97ffdf13,0 0 0 10px #97ffdf25,0 12px 50px #60efb423;transition:background .25s,box-shadow .25s}
+#mic svg{width:46%}
+#slash{display:none}
+#console[data-mode="muted"] #slash{display:block}
+#console[data-mode="muted"] #mic{background:#ffd19a;box-shadow:0 0 0 10px #ffd19a12}
+#console[data-mode="live"] #mic{background:#163f40;color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 0 12px #97ffdf11}
+#action{font-size:16px;letter-spacing:1px}
+#wave{display:block;width:100%;height:clamp(34px,6svh,56px);margin:1.6svh auto}
+.route{border:1px solid var(--line);background:#102c30;border-radius:19px;padding:4px 16px}
+.line{font-size:14px;min-height:44px;gap:6px}
+.line+.line{border-top:1px solid var(--line)}
+.small{color:var(--dim);flex-shrink:0}
+strong{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+#route.warning{color:#ffd19a}
+#stop,.primary{width:100%;min-height:49px;margin-top:15px}
+#stop{color:#ffc5ba;background:#412e30}
+footer{font-size:12px;color:var(--dim);justify-content:center;gap:5px}
+#error{font-size:14px;padding:13px 15px;border:1px solid #614642;border-radius:14px;color:#ffd4c4;background:#372929}
+#pairing{margin:auto 0}
+.eyebrow{color:var(--accent);font-size:13px;margin-bottom:12px}
+input{width:100%;height:68px;font-size:26px;background:#112f35;border:1px solid #3d6162;text-align:center;color:white;letter-spacing:6px;margin-top:24px}
+.primary{background:var(--accent);color:#093830}
+@media(max-height:640px){main{padding-top:14px;padding-bottom:14px;gap:12px}#mic{margin:22px auto 17px}.line{min-height:37px}#wave{margin:5px auto}#stop{margin-top:10px;min-height:42px}}
+#more{margin:12px 0 0;color:var(--dim);font-size:14px}
+summary{color:var(--accent);cursor:pointer;font-weight:550;text-align:center;padding:9px 0}
+#more p{font-size:13px;margin-top:8px}
+#add label{display:block;margin-top:14px}
+#add input{height:46px;font-size:16px;letter-spacing:.1px;margin-top:6px;text-align:left;padding:0 12px;border-radius:12px}
+#add #other-pin{letter-spacing:4px}
+#outputs{padding:0;margin:8px 0 0;border-radius:16px;background:#102c30;list-style:none}
+#outputs li{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;line-height:1.6}
+#outputs li+li{border-top:1px solid var(--line)}
+#outputs small{display:block;color:var(--accent);font-size:13px}
+#outputs .warning,#add-error{color:#ffd19a}
+#outputs button{padding:10px 12px;background:#244349;color:#e3f4f2;border-radius:10px;flex-shrink:0;font-size:13px}

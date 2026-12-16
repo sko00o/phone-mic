@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+driver/upstream/* -text
+driver/hal.patch -text

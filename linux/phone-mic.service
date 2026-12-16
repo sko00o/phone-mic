@@ -1,0 +1,21 @@
+[Unit]
+Description=Phone Mic - private LAN microphone for PipeWire
+Wants=pipewire.service wireplumber.service pipewire-pulse.service
+After=pipewire.service wireplumber.service pipewire-pulse.service
+StartLimitIntervalSec=60
+StartLimitBurst=18
+
+[Service]
+Type=simple
+ExecStart=%h/.local/lib/phone-mic/phone-mic serve @ADDRESS@
+UMask=0077
+NoNewPrivileges=yes
+RuntimeDirectory=phone-mic
+RuntimeDirectoryMode=0700
+Restart=on-failure
+RestartSec=6
+TimeoutStopSec=5
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

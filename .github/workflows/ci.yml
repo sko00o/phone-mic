@@ -1,0 +1,142 @@
+name: Build, test and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-mic-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            runner: ubuntu-24.04
+            files: dist/PhoneMic-Linux-x86_64.tar.gz
+          - platform: Windows
+            runner: windows-2025
+            files: dist/PhoneMic-Windows-x86_64.zip
+          - platform: macOS
+            runner: macos-26
+            files: |
+              dist/PhoneMic-macOS-universal.zip
+              dist/PhoneMic-Driver.pkg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Check version before building a tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]]
+      - name: Check dependencies, Go tests and platform API bindings
+        shell: bash
+        run: |
+          go mod download
+          go mod verify
+          go vet ./...
+          go test -race -count=1 -v -timeout 2m ./...
+          git diff --exit-code -- go.mod go.sum
+      - name: Install Linux test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -y install --no-install-recommends \
+            libpipewire-0.3-dev libspa-0.2-dev pipewire pipewire-bin pipewire-pulse \
+            wireplumber ffmpeg dbus-x11 xvfb xauth x11-utils desktop-file-utils \
+            python3-gi gir1.2-gtk-3.0 libgtk-3-bin
+      - name: Build and exercise an isolated PipeWire and GTK desktop
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p .cache
+          ./linux/build.sh
+          ./linux/native/build.sh
+          go test -c -o .cache/receiver.test .
+          ./scripts/linux-test.sh
+          python3 scripts/package.py linux
+          python3 scripts/test_release.py
+      - name: Build and verify the Windows x64 GUI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: Build universal Mac driver and receiver
+        if: runner.os == 'macOS'
+        run: |
+          ./build.sh
+          ./tests/guide.sh
+          ./release.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'macOS'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Chromium, WebKit, three receivers and actual Mac driver loopback
+        if: runner.os == 'macOS'
+        run: |
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+          tests/node_modules/.bin/playwright install chromium webkit
+          ./tests/mobile.sh
+          TEST_MULTI=1 go test -race -count=1 -v -run '^TestBrowserOutputs$' -timeout 120s .
+          ./tests/loop.sh
+      - name: Stage checked installers
+        if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.platform }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  release:
+    name: Publish versioned release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Verify package set, version and exact source commit
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$(git rev-parse HEAD)" = "$(git rev-list -1 "$GITHUB_REF")"
+          python3 scripts/release.py "$GITHUB_REF_NAME"
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish verified assets to this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Phone Mic $GITHUB_REF_NAME" \
+            --notes-file docs/release.md \
+            dist/PhoneMic-Linux-x86_64.tar.gz dist/PhoneMic-Windows-x86_64.zip \
+            dist/PhoneMic-macOS-universal.zip dist/PhoneMic-Driver.pkg \
+            dist/PhoneMic-Source.tar.gz dist/SHA256SUMS

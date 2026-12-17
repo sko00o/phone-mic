@@ -52,7 +52,7 @@
 
 ## 源码和第三方组件
 
-Phone Mic 采用 [GPL-3.0-only](LICENSE) 开源。参阅[第三方声明](NOTICE.md)、[贡献指南](CONTRIBUTING.md)和[安全问题私密报告方式](SECURITY.md)。
+Phone Mic 采用 [GPL-3.0-only](LICENSE) 开源，可下载[与安装包对应的 PhoneMic-Source.tar.gz](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Source.tar.gz)。参阅[第三方声明](NOTICE.md)、[贡献指南](CONTRIBUTING.md)和[安全问题私密报告方式](SECURITY.md)。
 
 [Mac 驱动与上游来源](docs/macos.md) · [Linux 接收服务](linux/开发说明.md) · [Windows 接收器](windows/使用说明.txt)
 

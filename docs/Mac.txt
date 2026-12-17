@@ -1,0 +1,52 @@
+Phone Mic for macOS 14 or later • Apple silicon and Intel
+
+1. Extract the zip, move Phone Mic.app to Applications and open it. The app
+   and driver are locally signed, without Apple notarization. Verify the
+   download against SHA256SUMS on the release page before opening it.
+2. Choose Install driver. The system installer requests an administrator
+   password. The standalone PhoneMic-Driver.pkg is the same package. You
+   only need one copy. If the input is missing, save your work and restart.
+   You can check the phone's audio level without installing the driver.
+3. Choose the Mac's LAN address. Allow local network access on a trusted
+   network. Scan the QR on your phone or open the displayed HTTPS address
+   and enter the eight-digit PIN. Keep both private. See Certificates below.
+4. In Safari or Chrome, tap Start streaming and allow microphone access.
+   Keep the page visible. Tap the microphone again to mute or resume. To
+   send to up to three computers, add each address and PIN before starting.
+5. In the app that will use your voice, select Phone Mic as the input.
+   Start recording and allow microphone access for that app. If it uses
+   the default input, select Phone Mic in System Settings → Sound → Input.
+   Phone Mic can temporarily switch the default while streaming and restore
+   it afterward. Leave your speakers unchanged.
+6. For a permission walkthrough choose Connect an app, or press ⌥⌘G.
+   You can drag the target .app into the helper. macOS adds an app to the
+   microphone privacy list after it requests access. Dragging into the
+   helper alone does not grant access. For a website, check site permissions
+   in the browser as well. Other privacy permissions are unnecessary.
+7. Tap Stop streaming when done. Disconnect & reset in the Mac app revokes
+   the current pairing link. Stop receiving or quit to close the listener.
+
+Certificates
+
+Open Certificates. Verify the Mac's exact URL and the certificate fingerprints
+before trusting a certificate. If you choose to configure trust, send only the
+public .cer to your own phone by AirDrop or USB. Never copy identity.pem.
+Adding a root changes the phone's trust settings. Stop if you cannot verify it.
+On iPhone, review the downloaded profile in Settings. After installation,
+review the matching Phone Mic Local root under General → About → Certificate
+Trust Settings. On Android, search Settings for “Install a certificate” and
+check the CA file. Managed phones may disallow this. Remove the matching
+profile or certificate when no longer needed. Recheck after an IP change or
+renewal. Scan the QR again after the browser accepts the connection.
+
+Troubleshooting and removal
+
+Check for guest Wi-Fi isolation or competing calls. If the phone is already
+a Continuity microphone, disconnect that session first. If the meter moves
+but the input is missing, verify the driver and restart streaming. Apps with
+microphone access can also read the stream. Phone Mic does not save audio.
+
+To uninstall, stop receiving and quit. Remove only PhoneMic.driver from
+/Library/Audio/Plug-Ins/HAL using Finder and authenticate if prompted.
+Save your work and restart. Remove Phone Mic.app. After removing the trust
+on the phone, you can delete ~/Library/Application Support/PhoneMic/.

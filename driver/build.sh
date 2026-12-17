@@ -13,6 +13,7 @@ driver="$staging/root/PhoneMic.driver"
 contents="$driver/Contents"
 mkdir -p "$contents"/{Resources,MacOS}
 install -m 644 .cache/PhoneMic.icns driver/upstream/LICENSE "$contents/Resources/"
+install -m 644 NOTICE.md "$contents/Resources/"
 sed -e 's/${EXECUTABLE_NAME}/PhoneMic/g' -e 's/$(PRODUCT_BUNDLE_IDENTIFIER)/local.phonemic.hal/g' \
     -e 's/${PRODUCT_NAME}/PhoneMic/g' -e "s/\$(MARKETING_VERSION)/$version/g" \
     -e 's/e395c745-4eea-4d94-bb92-46224221047c/8b798549-398b-4416-ae2f-97148958919e/g' driver/upstream/BlackHole.plist > "$contents/Info.plist"

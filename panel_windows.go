@@ -15,6 +15,11 @@ import (
 	"local/phonemic/internal/wave"
 )
 
+var chinese = func() bool {
+	lang, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
+	return lang&0x3ff == 0x04 // PRIMARYLANGID == LANG_CHINESE
+}()
+
 // Native controls run on the message-pump thread. Go owns the TLS listener,
 // random pairing state and WinMM queue. Closing the window stops the receiver.
 var (
@@ -100,7 +105,7 @@ func message(h uintptr, txt string, flags uintptr) uintptr {
 func show(h uintptr, path string) {
 	r, _, _ := shell.NewProc("ShellExecuteW").Call(h, uintptr(unsafe.Pointer(wide("open"))), uintptr(unsafe.Pointer(wide(path))), 0, 0, 1)
 	if r <= 32 {
-		message(h, "无法打开。\n"+path, 16)
+		message(h, ui("无法打开。\n", "Could not open\n")+path, 16)
 	}
 }
 func (u *winPanel) px(v int) int { return (v*u.dpi + 48) / 96 }
@@ -111,7 +116,7 @@ func (u *winPanel) font(height, weight int) uintptr {
 func (u *winPanel) control(kind, txt string, id, style, x, y, w, h int, font uintptr) uintptr {
 	child, _, err := create.Call(0, uintptr(unsafe.Pointer(wide(kind))), uintptr(unsafe.Pointer(wide(txt))), uintptr(0x50000000|style), uintptr(u.px(x)), uintptr(u.px(y)), uintptr(u.px(w)), uintptr(u.px(h)), u.hwnd, uintptr(id), u.instance, 0)
 	if child == 0 {
-		u.failed = fmt.Errorf("创建控件失败 %w", err)
+		u.failed = fmt.Errorf(ui("创建控件失败 %w", "Could not create control %w"), err)
 		return 0
 	}
 	sendMessage.Call(child, 0x30, font, 1)
@@ -128,7 +133,7 @@ func (u *winPanel) controls() {
 		return u.control("BUTTON", s, id, 0x10000, x, y, w, 37, u.normal)
 	}
 	text("Phone Mic", 24, 17, 260, 40, u.title)
-	text("局域网", 300, 26, 68, 28, u.normal)
+	text(ui("局域网", "LAN"), 300, 26, 68, 28, u.normal)
 	u.net = u.control("COMBOBOX", "", idNet, 0x10203, 370, 21, 296, 220, u.normal)
 	for _, ip := range u.ips {
 		name := ip.IP + "   " + ip.Interface
@@ -137,20 +142,20 @@ func (u *winPanel) controls() {
 	if len(u.ips) > 0 {
 		sendMessage.Call(u.net, cbSetSel, 0, 0)
 	}
-	text("1   用手机扫描二维码", 300, 84, 355, 30, u.bold)
-	text("手机与电脑连接同一局域网。在浏览器中允许麦克风，点击「开始传音」。", 300, 118, 355, 55, u.normal)
-	text("2   选择录音设备", 300, 183, 355, 30, u.bold)
-	text("在通话或录音应用中选择 CABLE Output。请保留原有的扬声器设置。", 300, 217, 355, 55, u.normal)
+	text(ui("1   用手机扫描二维码", "1   Scan with your phone"), 300, 84, 355, 30, u.bold)
+	text(ui("手机与电脑连接同一局域网。在浏览器中允许麦克风，点击「开始传音」。", "Join the same LAN. Tap Start streaming and allow microphone access."), 300, 118, 355, 55, u.normal)
+	text(ui("2   选择录音设备", "2   Select your microphone"), 300, 183, 355, 30, u.bold)
+	text(ui("在通话或录音应用中选择 CABLE Output。请保留原有的扬声器设置。", "Choose CABLE Output in your app. Leave your speakers unchanged."), 300, 217, 355, 55, u.normal)
 	u.driver = text("", 300, 275, 360, 46, u.normal)
 	u.pin = text("", 28, 317, 259, 32, u.bold)
 	u.link = text("", 28, 355, 262, 42, u.normal)
 	u.status = text("", 300, 325, 365, 30, u.bold)
 	u.meter = text("", 300, 358, 369, 38, u.normal)
-	u.toggle = button("开始接收", idToggle, 24, 408, 119)
-	u.rotate = button("断开并换码", idRotate, 151, 408, 124)
-	u.cert = button("证书说明", idCertificate, 284, 408, 120)
-	button("声音设置", idSound, 413, 408, 117)
-	button("VB-CABLE 官网", idCable, 539, 408, 132)
+	u.toggle = button(ui("开始接收", "Start"), idToggle, 24, 408, 119)
+	u.rotate = button(ui("断开并换码", "Reset PIN"), idRotate, 151, 408, 124)
+	u.cert = button(ui("证书说明", "Certificates"), idCertificate, 284, 408, 120)
+	button(ui("声音设置", "Sound"), idSound, 413, 408, 117)
+	button(ui("VB-CABLE 官网", "VB-CABLE"), idCable, 539, 408, 132)
 }
 func (u *winPanel) draw() {
 	var data paintData
@@ -196,12 +201,12 @@ func (u *winPanel) refresh() {
 			u.code = q.Bitmap()
 		}
 		label(u.link, strings.SplitN(s.URL, "#", 2)[0])
-		label(u.pin, "配对码    "+s.PIN[:4]+"  "+s.PIN[4:])
-		label(u.toggle, "停止接收")
+		label(u.pin, ui("配对码    ", "PIN    ")+s.PIN[:4]+"  "+s.PIN[4:])
+		label(u.toggle, ui("停止接收", "Stop"))
 	} else {
-		label(u.toggle, "开始接收")
-		label(u.pin, "接收已停止")
-		label(u.link, "启动后生成新的配对码")
+		label(u.toggle, ui("开始接收", "Start"))
+		label(u.pin, ui("接收已停止", "Stopped"))
+		label(u.link, ui("启动后生成新的配对码", "Start to get a new PIN"))
 	}
 	u.tick()
 	user.NewProc("InvalidateRect").Call(u.hwnd, 0, 1)
@@ -209,33 +214,33 @@ func (u *winPanel) refresh() {
 func (u *winPanel) tick() {
 	if u.srv == nil {
 		label(u.driver, "")
-		label(u.status, "等待开始接收")
+		label(u.status, ui("等待开始接收", "Ready to start"))
 		label(u.meter, "")
 		if len(u.ips) == 0 {
-			label(u.status, "连接 Wi-Fi 或网线后再点开始")
+			label(u.status, ui("连接 Wi-Fi 或网线后再点开始", "Connect to Wi-Fi or Ethernet"))
 		}
 		return
 	}
 	s := u.srv.status()
 	if s.Driver && s.AudioError == 0 {
-		label(u.driver, "已找到 VB-CABLE 虚拟音频线")
+		label(u.driver, ui("已找到 VB-CABLE 虚拟音频线", "VB-CABLE ready"))
 	} else {
-		label(u.driver, "仅测音量。请检查 VB-CABLE，安装后重启电脑并重新连接。")
+		label(u.driver, ui("仅测音量。请检查 VB-CABLE，安装后重启电脑并重新连接。", "Meter only. Install VB-CABLE, restart and reconnect."))
 	}
-	status := "等待手机连接"
+	status := ui("等待手机连接", "Waiting for phone")
 	switch {
 	case s.Error != "":
-		status = "连接中断，请重新开始接收"
+		status = ui("连接中断，请重新开始接收", "Offline. Restart the receiver.")
 	case s.Muted:
-		status = "手机已静音"
+		status = ui("手机已静音", "Phone muted")
 	case s.Routing:
-		status = "正在向 CABLE Input 传音"
+		status = ui("正在向 CABLE Input 传音", "Streaming to CABLE Input")
 	case s.Active:
-		status = "已收到手机信号"
+		status = ui("已收到手机信号", "Receiving audio")
 	}
 	label(u.status, status)
 	level := min(20, int(math.Sqrt(s.Level)*28))
-	label(u.meter, "输入音量   "+strings.Repeat("▮", level)+strings.Repeat("·", 20-level))
+	label(u.meter, ui("输入音量   ", "Level   ")+strings.Repeat("▮", level)+strings.Repeat("·", 20-level))
 }
 func (u *winPanel) stop() {
 	if u.srv != nil {
@@ -256,11 +261,11 @@ func (u *winPanel) start() error {
 	}
 	i, _, _ := sendMessage.Call(u.net, cbGetSel, 0, 0)
 	if i >= uintptr(len(u.ips)) {
-		return errors.New("请连接局域网后重试")
+		return errors.New(ui("请连接局域网后重试", "Connect to your local network and try again"))
 	}
 	dir := os.Getenv("LOCALAPPDATA")
 	if dir == "" || !filepath.IsAbs(dir) {
-		return errors.New("无法定位当前用户目录")
+		return errors.New(ui("无法定位当前用户目录", "Could not find your user folder"))
 	}
 	s, err := launch(filepath.Join(dir, "Phone Mic", "TLS"), u.ips[i].IP, false, speaker)
 	if err != nil {
@@ -288,7 +293,7 @@ func (u *winPanel) command(id uintptr) {
 			return
 		}
 		v := u.srv.status()
-		detail := "请核对手机上的网址与证书指纹，仅在可信设备上操作。如需证书，请只复制公开的 .cer 文件。信任证书会更改手机的安全设置。\n\n根证书 SHA-256\n" + v.Root + "\n\n网站证书 SHA-256\n" + v.Leaf + "\n\n打开公开证书所在文件夹？"
+		detail := ui("请核对手机上的网址与证书指纹，仅在可信设备上操作。如需证书，请只复制公开的 .cer 文件。信任证书会更改手机的安全设置。\n\n根证书 SHA-256\n", "Verify the address and fingerprints on your phone. Only transfer the public .cer to your own device. Trusting a certificate changes the phone’s security settings.\n\nRoot SHA-256\n") + v.Root + ui("\n\n网站证书 SHA-256\n", "\n\nWebsite SHA-256\n") + v.Leaf + ui("\n\n打开公开证书所在文件夹？", "\n\nOpen the public certificate folder?")
 		if message(u.hwnd, detail, 0x24) == 6 {
 			show(u.hwnd, filepath.Dir(v.CertPath))
 		}
@@ -353,7 +358,7 @@ func newWindow(ips []endpoint, quiet bool) (*winPanel, error) {
 	w, h := bounds.Right-bounds.Left, bounds.Bottom-bounds.Top
 	x, y := area.Left+max(0, (area.Right-area.Left-w)/2), area.Top+max(0, (area.Bottom-area.Top-h)/2)
 	var err error
-	u.hwnd, _, err = create.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Phone Mic  ·  手机麦克风"))), style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, module, 0)
+	u.hwnd, _, err = create.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide(ui("Phone Mic  ·  手机麦克风", "Phone Mic  ·  Virtual microphone")))), style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, module, 0)
 	if u.hwnd == 0 {
 		return nil, err
 	}

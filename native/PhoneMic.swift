@@ -3,9 +3,12 @@ import AppKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
 
+private let usesChinese = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") == true
+func ui(_ zh: String, _ en: String) -> String { usesChinese ? zh : en }
+
 struct Endpoint: Decodable, Hashable {
     var IP, Interface: String
-    var label: String { (Interface == "en0" ? "以太网" : Interface == "en1" ? "Wi-Fi" : Interface) + "  ·  " + IP }
+    var label: String { (Interface == "en0" ? ui("以太网", "Ethernet") : Interface == "en1" ? "Wi-Fi" : Interface) + "  ·  " + IP }
 }
 struct Snapshot: Decodable {
     var URL="", PIN="", Leaf="", Root="", CertPath="", Client="", Error=""
@@ -51,11 +54,11 @@ func qrImage(_ value:String) -> NSImage? {
     var base:String {String(current.URL.split(separator:"#").first ?? "")}
     var isServing:Bool{ !current.URL.isEmpty && current.Error.isEmpty }
     var status:String {
-        if !isServing{return stopped ? "已关闭" : "未连接"}
-        if current.Muted{return "手机已静音"}
-        if stalled{return "音频中断"}
-        if current.Active{return current.Routing ? "正在传音" : current.Frames>0 ? "正在测音量" : "等待音频"}
-        return "等待手机连接"
+        if !isServing{return stopped ? ui("已关闭", "Stopped") : ui("未连接", "Offline")}
+        if current.Muted{return ui("手机已静音", "Phone muted")}
+        if stalled{return ui("音频中断", "Audio interrupted")}
+        if current.Active{return current.Routing ? ui("正在传音", "Streaming") : current.Frames>0 ? ui("正在测音量", "Meter only") : ui("等待音频", "Waiting for audio")}
+        return ui("等待手机连接", "Waiting for phone")
     }
     func appear(){
         guard timer==nil else{return}
@@ -141,27 +144,30 @@ struct CertificateSheet:View{
     @Environment(\.dismiss) var dismiss
     var body:some View{
         VStack(alignment:.leading,spacing:16){
-            Text("验证本地 HTTPS 连接").font(.title2.bold())
-            Text("浏览器要求麦克风网页使用 HTTPS。证书由这台 Mac 本地生成。请只在可信网络中使用，并核对手机显示的网址和证书。无法确认时请停止连接。").lineSpacing(5)
+            Text(ui("验证本地 HTTPS 连接", "Verify the local HTTPS connection")).font(.title2.bold())
+            Text(ui("浏览器要求麦克风网页使用 HTTPS。证书由这台 Mac 本地生成。请只在可信网络中使用，并核对手机显示的网址和证书。无法确认时请停止连接。", "Browsers require HTTPS to access a microphone. This Mac generates the certificate. Use a trusted network and check the address and certificate on your phone. Stop if you cannot verify both.")).lineSpacing(5)
             Text(r.base).textSelection(.enabled).foregroundStyle(mintInk)
-            Text("网站证书 · SHA-256").foregroundStyle(dim)
+            Text(ui("网站证书 · SHA-256", "Website certificate · SHA-256")).foregroundStyle(dim)
             Text(r.current.Leaf).font(.system(size:12,design:.monospaced)).textSelection(.enabled)
             Divider()
-            Text("如果系统不接受本地证书").font(.headline)
-            Text("可以通过隔空投送或 USB，将下方 .cer 公钥证书传到手机。在手机上核对指纹后，再决定是否信任。信任根证书会更改手机的安全设置。该证书仅用于此 IP，签发密钥已丢弃，不用时可移除。不要发送 identity.pem。").lineSpacing(5)
-            Text("本地根证书 · SHA-256").foregroundStyle(dim)
+            Text(ui("如果系统不接受本地证书", "If your phone needs a trusted certificate")).font(.headline)
+            Text(ui("可以通过隔空投送或 USB，将下方 .cer 公钥证书传到手机。在手机上核对指纹后，再决定是否信任。信任根证书会更改手机的安全设置。该证书仅用于此 IP，签发密钥已丢弃，不用时可移除。不要发送 identity.pem。", "Transfer only the public .cer via AirDrop or USB. Compare its fingerprint before trusting it. Adding a root changes your phone’s trust settings. The signing key was discarded after issuing the certificate for this IP. Remove trust after use. Never share identity.pem.")).lineSpacing(5)
+            Text(ui("本地根证书 · SHA-256", "Local root · SHA-256")).foregroundStyle(dim)
             Text(r.current.Root).font(.system(size:12,design:.monospaced)).textSelection(.enabled)
             HStack{
-                Button("在访达显示 .cer",action:r.revealCertificate)
-                if let url=Bundle.main.url(forResource:"使用说明",withExtension:"txt"){Button("完整说明"){NSWorkspace.shared.open(url)}}
+                Button(ui("在访达显示 .cer", "Show .cer in Finder"),action:r.revealCertificate)
+                if let url=Bundle.main.url(forResource:ui("使用说明", "Mac"),withExtension:"txt"){Button(ui("完整说明", "Full guide")){NSWorkspace.shared.open(url)}}
                 Spacer()
-                Button("完成"){dismiss()}.keyboardShortcut(.defaultAction)
+                Button(ui("完成", "Done")){dismiss()}.keyboardShortcut(.defaultAction)
             }
         }.frame(width:485).padding(26).preferredColorScheme(.dark)
     }
 }
 struct Panel:View{
-    @StateObject var r=Receiver()
+    @StateObject var r:Receiver
+    init(receiver: Receiver? = nil) {
+        _r = StateObject(wrappedValue: receiver ?? Receiver())
+    }
     @State private var certificates=false
     @State private var soundUnavailable=false
     var body:some View{
@@ -171,7 +177,7 @@ struct Panel:View{
             HStack(spacing:11){
                 Image(systemName:"waveform").font(.system(size:26,weight:.medium)).foregroundStyle(mintInk)
                 Text("Phone Mic").font(.system(size:26,weight:.semibold,design:.rounded))
-                Text("虚拟麦克风").font(.system(size:13)).foregroundStyle(dim)
+                Text(ui("虚拟麦克风", "Virtual microphone")).font(.system(size:13)).foregroundStyle(dim)
                 Spacer()
                 Circle().fill(up && !r.stalled ? mintInk : amber).frame(width:8,height:8)
                 Text(r.status).font(.system(size:13,weight:.medium)).foregroundStyle(up && !r.stalled ? mintInk : amber)
@@ -181,46 +187,52 @@ struct Panel:View{
                     ZStack{
                         RoundedRectangle(cornerRadius:18).fill(up ? Color.white : .white.opacity(0.06))
                         if let qr=r.qr,up{
-                            Image(nsImage:qr).interpolation(.none).resizable().scaledToFit().padding(18).accessibilityLabel("手机配对二维码")
+                            Image(nsImage:qr).interpolation(.none).resizable().scaledToFit().padding(18).accessibilityLabel(ui("手机配对二维码", "Pairing QR code"))
                         }else{Image(systemName:"wifi.slash").font(.system(size:46)).foregroundStyle(dim)}
                     }.frame(width:220,height:220)
                     if up{
                         HStack(spacing:10){
-                            Text("配对码").font(.system(size:12)).foregroundStyle(dim)
+                            Text(ui("配对码", "PIN")).font(.system(size:12)).foregroundStyle(dim)
                             Text(String(s.PIN.prefix(4))+" "+String(s.PIN.suffix(4))).font(.system(size:18,weight:.medium,design:.monospaced)).textSelection(.enabled)
                         }
-                    }else{Text("连接已关闭").foregroundStyle(dim)}
+                    }else{Text(ui("连接已关闭", "Receiver stopped")).foregroundStyle(dim)}
                 }
                 VStack(alignment:.leading,spacing:19){
                     if up{
-                        Step(n:"1",title:"用手机相机扫码",subtitle:"手机和 Mac 连接同一局域网。用 Safari 或 Chrome 打开链接。")
-                        Step(n:"2",title:"点击「开始传音」",subtitle:"允许网页访问手机麦克风，保持页面在前台。")
-                        Step(n:"3",title:s.Driver ? "选择 Phone Mic 作为输入" : r.installed ? "等待系统加载驱动" : "安装虚拟麦克风",subtitle:s.Driver ? "在录音或通话 App 中选择 Phone Mic，并允许该 App 使用麦克风。" : r.installed ? "如果仍未识别，请保存工作并重启 Mac，再打开 Phone Mic。" : "当前可测试音量。安装 Mac 驱动后即可在其他 App 中使用。")
+                        Step(n:"1",title:ui("用手机相机扫码", "Scan with your phone"),subtitle:ui("手机和 Mac 连接同一局域网。用 Safari 或 Chrome 打开链接。", "Join the same network as this Mac. Open the link in Safari or Chrome."))
+                        Step(n:"2",title:ui("点击「开始传音」", "Tap “Start streaming”"),subtitle:ui("允许网页访问手机麦克风，保持页面在前台。", "Allow microphone access and keep the page visible."))
+                        Step(n:"3",title:s.Driver ? ui("选择 Phone Mic 作为输入", "Choose Phone Mic as input") : r.installed ? ui("等待系统加载驱动", "Waiting for the driver") : ui("安装虚拟麦克风", "Install the virtual microphone"),subtitle:s.Driver ? ui("在录音或通话 App 中选择 Phone Mic，并允许该 App 使用麦克风。", "Select it in your recording or calling app and allow microphone access.") : r.installed ? ui("如果仍未识别，请保存工作并重启 Mac，再打开 Phone Mic。", "If the input is missing, save your work, restart your Mac and reopen Phone Mic.") : ui("当前可测试音量。安装 Mac 驱动后即可在其他 App 中使用。", "You can test levels now. Install the Mac driver to use the mic in other apps."))
                     }else{
-                        Text("手机麦克风").font(.title2.bold())
-                        Text(r.stopped ? "开始接收后，手机即可扫码连接。" : s.Error).foregroundStyle(dim).fixedSize(horizontal:false,vertical:true)
+                        Text(ui("手机麦克风", "Phone microphone")).font(.title2.bold())
+                        Text(r.stopped ? ui("开始接收后，手机即可扫码连接。", "Start the receiver to display a pairing code.") : s.Error).foregroundStyle(dim).fixedSize(horizontal:false,vertical:true)
                     }
-                    HStack(spacing:12){
-                        if !s.Driver && !r.installed{Button("安装 Mac 驱动",action:r.install).buttonStyle(.borderedProminent).tint(Color(red:0.1,green:0.5,blue:0.43))}
-                        Button("接入其他 App"){GuideWindow.shared.show()}.buttonStyle(.borderedProminent).tint(Color(red:0.11,green:0.48,blue:0.40))
-                        if up{Button("证书说明"){certificates=true}.buttonStyle(.link).foregroundStyle(mintInk)}
-                        if let url=Bundle.main.url(forResource:"使用说明",withExtension:"txt"){Button("帮助"){NSWorkspace.shared.open(url)}.buttonStyle(.link).foregroundStyle(mintInk)}
+                    VStack(alignment:.leading,spacing:9) {
+                        HStack(spacing:12){
+                            if !s.Driver && !r.installed{Button(ui("安装 Mac 驱动", "Install driver"),action:r.install).buttonStyle(.borderedProminent).tint(Color(red:0.1,green:0.5,blue:0.43))}
+                            Button(ui("接入其他 App", "Connect an app")){GuideWindow.shared.show()}.buttonStyle(.borderedProminent).tint(Color(red:0.11,green:0.48,blue:0.40))
+                        }
+                        HStack(spacing:15) {
+                            if up{Button(ui("证书说明", "Certificates")){certificates=true}.buttonStyle(.link).foregroundStyle(mintInk)}
+                            Button(ui("帮助", "Help")){
+                                if let url=Bundle.main.url(forResource:ui("使用说明", "Mac"),withExtension:"txt"){NSWorkspace.shared.open(url)}
+                            }.buttonStyle(.link).foregroundStyle(mintInk)
+                        }.font(.callout)
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }.frame(minHeight:270)
             VStack(alignment:.leading,spacing:12){
                 HStack{
-                    Label(s.Active ? s.Client : "手机音量",systemImage:s.Muted ? "mic.slash":"mic")
+                    Label(s.Active ? s.Client : ui("手机音量", "Phone level"),systemImage:s.Muted ? "mic.slash":"mic")
                     Spacer()
                     if s.Driver && r.usage >= 0 {
-                        Label(r.usage == 1 ? "输入使用中" : "输入空闲",systemImage:r.usage == 1 ? "waveform" : "waveform.slash")
+                        Label(r.usage == 1 ? ui("输入使用中", "Input in use") : ui("输入空闲", "Input idle"),systemImage:r.usage == 1 ? "waveform" : "waveform.slash")
                             .font(.system(size:12)).foregroundStyle(r.usage == 1 ? mintInk : dim)
-                            .help("表示是否有 Mac 应用打开了 Phone Mic。系统声音设置的电平表也会使用此输入。")
+                            .help(ui("表示是否有 Mac 应用打开了 Phone Mic。系统声音设置的电平表也会使用此输入。", "Shows whether a Mac app is using Phone Mic. The Sound settings meter also reads the input."))
                     }
-                    Button("声音设置"){soundUnavailable = !SystemPage.sound.open()}.buttonStyle(.link).foregroundStyle(mintInk)
+                    Button(ui("声音设置", "Sound settings")){soundUnavailable = !SystemPage.sound.open()}.buttonStyle(.link).foregroundStyle(mintInk)
                     Divider().frame(height:13)
                     let error=s.Active && s.AudioError != 0
-                    Text(r.stalled ? "没有音频，请重新连接" : error ? (s.Driver ? "驱动未连接，请重新传音" : "仅测音量") : s.Default ? "Phone Mic · 默认输入" : s.Driver ? "Phone Mic · 可用" : "尚未加载驱动")
+                    Text(r.stalled ? ui("没有音频，请重新连接", "No audio · Reconnect") : error ? (s.Driver ? ui("驱动未连接，请重新传音", "Driver offline · Restart stream") : ui("仅测音量", "Meter only")) : s.Default ? ui("Phone Mic · 默认输入", "Phone Mic · Default") : s.Driver ? ui("Phone Mic · 可用", "Phone Mic · Ready") : ui("尚未加载驱动", "Driver not loaded"))
                         .foregroundStyle(error || r.stalled || !s.Driver ? amber : dim)
                 }.font(.system(size:13))
                 HStack(spacing:3){
@@ -229,32 +241,34 @@ struct Panel:View{
                     }
                 }
                 HStack{
-                    Toggle("传音时切换默认输入，结束后恢复",isOn:Binding(get:{r.automatic},set:{v in r.automatic=v;if up{r.start()}})).disabled(s.Active).toggleStyle(.checkbox).font(.system(size:12)).foregroundStyle(dim)
+                    Toggle(ui("传音时切换默认输入，结束后恢复", "Use as default input while streaming, then restore"),isOn:Binding(get:{r.automatic},set:{v in r.automatic=v;if up{r.start()}})).disabled(s.Active).toggleStyle(.checkbox).font(.system(size:12)).foregroundStyle(dim)
                     Spacer()
-                    if s.Active{Button("断开并换码",action:r.rotate).foregroundStyle(amber)}
-                    else if up{Button("更换配对码",action:r.rotate).buttonStyle(.link).foregroundStyle(mintInk)}
+                    if s.Active{Button(ui("断开并换码", "Disconnect & reset"),action:r.rotate).foregroundStyle(amber)}
+                    else if up{Button(ui("更换配对码", "Reset PIN"),action:r.rotate).buttonStyle(.link).foregroundStyle(mintInk)}
                 }
             }.padding(16).background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:16))
             HStack(spacing:12){
                 if !r.interfaces.isEmpty{
-                    Picker("网络",selection:Binding(get:{r.address},set:{v in r.address=v;r.start()})){
+                    Picker(ui("网络", "Network"),selection:Binding(get:{r.address},set:{v in r.address=v;r.start()})){
                         ForEach(r.interfaces,id:\.IP){i in Text(i.label).tag(i.IP)}
                     }.labelsHidden().frame(width:193).disabled(s.Active)
                 }
                 if up{
                     Text(r.base).font(.system(size:12,design:.monospaced)).textSelection(.enabled).foregroundStyle(dim).lineLimit(1)
-                    Button{r.copyLink()}label:{Image(systemName:r.copied ? "checkmark":"doc.on.doc")}.help("复制含配对密钥的链接，请勿公开").buttonStyle(.plain)
+                    Button{r.copyLink()}label:{Image(systemName:r.copied ? "checkmark":"doc.on.doc")}.help(ui("复制含配对密钥的链接，请勿公开", "Copy the private pairing link. Keep it secret.")).buttonStyle(.plain)
                 }
                 Spacer()
-                if up{Button("停止接收",action:r.stop)}else{Button("开始接收"){r.discover();r.start()}}
+                if up{Button(ui("停止接收", "Stop receiving"),action:r.stop)}else{Button(ui("开始接收", "Start receiving")){r.discover();r.start()}}
             }
         }.padding(.horizontal,28).padding(.top,25).padding(.bottom,26)
         .frame(width:656)
         .background(LinearGradient(colors:[Color(red:0.07,green:0.19,blue:0.2),Color(red:0.04,green:0.10,blue:0.13)],startPoint:.topLeading,endPoint:.bottomTrailing).ignoresSafeArea())
         .preferredColorScheme(.dark)
+        #if !GUIDE_TEST
         .onAppear{r.appear()}
         .onDisappear{GuideWindow.shared.close(); r.stop()}
-        .alert("请打开系统设置 → 声音 → 输入",isPresented:$soundUnavailable){Button("好"){}}
+        #endif
+        .alert(ui("请打开系统设置 → 声音 → 输入", "Open System Settings → Sound → Input"),isPresented:$soundUnavailable){Button(ui("好", "OK")){}}
         .sheet(isPresented:$certificates){CertificateSheet(r:r)}
     }
 }
@@ -270,7 +284,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate{
             .windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
             .commands{
                 CommandGroup(replacing:.newItem){
-                    Button("接入其他 App…"){GuideWindow.shared.show()}.keyboardShortcut("g",modifiers:[.command,.option])
+                    Button(ui("接入其他 App…", "Connect an app…")){GuideWindow.shared.show()}.keyboardShortcut("g",modifiers:[.command,.option])
                 }
             }
     }

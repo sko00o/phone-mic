@@ -5,7 +5,6 @@ import gzip
 import hashlib
 from pathlib import Path
 import struct
-import subprocess
 import tarfile
 import zipfile
 
@@ -15,13 +14,10 @@ LINUX = ROOT / "linux"
 WIN = ROOT / "windows"
 
 
-def module_license(module):
-    directory = subprocess.check_output(
-        ["go", "list", "-m", "-f", "{{.Dir}}", module], cwd=ROOT, text=True
-    ).strip()
-    if not directory:
-        raise ValueError(f"Run go mod download first ({module})")
-    return Path(directory) / "LICENSE"
+def notices():
+    return {name: ROOT / name for name in (
+        "LICENSE", "NOTICE.md", "licenses/Go-BSD.txt", "licenses/go-qrcode-MIT.txt",
+    )}
 
 
 def check_file(src):
@@ -49,14 +45,14 @@ def check_pe(src):
 
 def linux():
     files = {name: LINUX / name for name in (
-        "使用说明.md", "install.sh", "phone-mic.service", "desktop/panel.py",
+        "README.md", "使用说明.md", "install.sh", "phone-mic.service", "desktop/panel.py",
         "desktop/install.sh", "desktop/phone-mic.png", "desktop/phone-mic.desktop",
         "native/phone-mic-source",
     )}
     files.update({
         "VERSION": ROOT / "VERSION",
         "dist/phone-mic": LINUX / ".build/phone-mic",
-        "dist/QR-LICENSE": module_license("github.com/skip2/go-qrcode"),
+        **notices(),
     })
     for key in ("dist/phone-mic", "native/phone-mic-source"):
         check_elf(files[key])
@@ -82,8 +78,9 @@ def windows():
         "PhoneMic.exe": WIN / ".build/PhoneMic.exe",
         "VERSION": ROOT / "VERSION",
         "README.txt": WIN / "README.txt",
-        "licenses/go-qrcode.txt": module_license("github.com/skip2/go-qrcode"),
-        "licenses/x-sys.txt": module_license("golang.org/x/sys"),
+        "使用说明.txt": WIN / "使用说明.txt",
+        **notices(),
+        "licenses/x-sys-BSD.txt": ROOT / "licenses/x-sys-BSD.txt",
     }
     check_pe(files["PhoneMic.exe"])
     dest = DIST / "PhoneMic-Windows-x86_64.zip"

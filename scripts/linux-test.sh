@@ -4,6 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $# == 0 ]];then
+    ./linux/install.sh --help | grep PRIVATE_IPV4 >/dev/null
+    if ./linux/install.sh 203.0.113.14 2>/dev/null; then
+        echo "Installer unexpectedly accepted a public address" >&2
+        exit 1
+    fi
     work=$(mktemp -d /tmp/phone-mic-test.XXXXXXXX)
     trap 'rm -rf "$work"' EXIT
     export HOME="$work/home" XDG_RUNTIME_DIR="$work/run" XDG_STATE_HOME="$work/state"

@@ -22,9 +22,10 @@ struct MicClient: Equatable {
     var fileReference: NSURL { url as NSURL }
 }
 
-enum AccessPage: String, CaseIterable, Identifiable {
-    case microphone = "麦克风"
-    case drag = "手动添加"
+enum AccessPage: CaseIterable, Identifiable {
+    case microphone
+    case drag
+    var label: String { self == .microphone ? ui("麦克风", "Microphone") : ui("手动添加", "Manual addition") }
     var id: Self { self }
 }
 
@@ -105,7 +106,7 @@ struct DropOverlay:NSViewRepresentable {
     func makeNSView(context:Context)->AppDropView{AppDropView(frame:.zero)}
     func updateNSView(_ view:AppDropView,context:Context){
         view.selected=client;view.onDropFile=accept;view.onHighlight=highlight;view.onChoose=choose
-        view.setAccessibilityLabel(client.map{"拖动 \($0.name).app 或点按更换应用"} ?? "选择需要使用麦克风的应用，也可从访达拖入")
+        view.setAccessibilityLabel(client.map{ui("拖动 \($0.name).app 或点按更换应用", "Drag \($0.name).app or click to change apps")} ?? ui("选择需要使用麦克风的应用，也可从访达拖入", "Choose a microphone app or drop one from Finder"))
         view.window?.invalidateCursorRects(for:view)
     }
 }
@@ -123,7 +124,7 @@ struct DropOverlay:NSViewRepresentable {
         let p=NSPanel(contentRect:NSRect(x:0,y:0,width:410,height:560),
                       styleMask:[.titled,.closable,.utilityWindow,.fullSizeContentView],
                       backing:.buffered,defer:false)
-        p.title="Phone Mic · 接入其他 App"
+        p.title=ui("Phone Mic · 接入其他 App", "Phone Mic · Connect an app")
         p.titleVisibility = .hidden
         p.titlebarAppearsTransparent=true
         p.isReleasedWhenClosed=false
@@ -154,29 +155,29 @@ struct AccessGuide:View {
     @State private var message=""
     @State private var copied=false
     private var targetLabel:String{
-        guard let name=client?.name else{return "需要收音的 App"}
-        return "「" + String(name.prefix(22)) + (name.count>22 ? "…" : "") + "」"
+        guard let name=client?.name else{return ui("需要收音的 App", "your app")}
+        return ui("「", "“") + String(name.prefix(22)) + (name.count>22 ? "…" : "") + ui("」", "”")
     }
     private func accept(_ url:URL?){
-        guard let url, let app=MicClient(url) else {message="请选择一个有效的 .app 应用程序。";return}
+        guard let url, let app=MicClient(url) else {message=ui("请选择一个有效的 .app 应用程序。", "Choose a valid .app bundle.");return}
         guard Bundle(url:app.url)?.bundleIdentifier != Bundle.main.bundleIdentifier else{
-            message="Phone Mic 负责接收手机声音。请选择需要录音或通话的 App。";return
+            message=ui("Phone Mic 负责接收手机声音。请选择需要录音或通话的 App。", "Select the app you use for calls or recording.");return
         }
         message="";copied=false;client=app
     }
     private func choose(){
         let panel=NSOpenPanel()
-        panel.title="选择需要收音的 App"
-        panel.message="仅用于显示授权步骤，不会自动启动或授权。"
+        panel.title=ui("选择需要收音的 App", "Choose an app")
+        panel.message=ui("仅用于显示授权步骤，不会自动启动或授权。", "This only displays instructions. It never launches the app or grants access.")
         panel.allowedContentTypes=[.applicationBundle]
         panel.directoryURL=URL(fileURLWithPath:"/Applications",isDirectory:true)
         panel.canChooseDirectories=false
         panel.allowsMultipleSelection=false
-        panel.prompt="选择"
+        panel.prompt=ui("选择", "Choose")
         if panel.runModal() == .OK { accept(panel.url) }
     }
     private func show(_ destination:SystemPage){
-        message=destination.open() ? "" : "请手动打开「系统设置 → 隐私与安全性」。"
+        message=destination.open() ? "" : ui("请手动打开「系统设置 → 隐私与安全性」。", "Open System Settings → Privacy & Security.")
     }
     private func copyPath(){
         guard let client else{return}
@@ -189,11 +190,11 @@ struct AccessGuide:View {
         VStack(alignment:.leading,spacing:16){
             HStack(spacing:9){
                 Image(systemName:"mic.badge.plus").foregroundStyle(mintInk)
-                Text("接入其他 App").font(.system(size:21,weight:.semibold))
+                Text(ui("接入其他 App", "Connect an app")).font(.system(size:21,weight:.semibold))
                 Spacer()
-                Label("置顶",systemImage:"pin.fill").font(.caption).foregroundStyle(dim)
+                Label(ui("置顶", "On top"),systemImage:"pin.fill").font(.caption).foregroundStyle(dim)
             }
-            Text("Phone Mic 提供虚拟输入。请给实际收音的 App 授予麦克风权限。")
+            Text(ui("Phone Mic 提供虚拟输入。请给实际收音的 App 授予麦克风权限。", "Allow microphone access for the app that will use Phone Mic."))
                 .foregroundStyle(dim).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
             VStack(spacing:10){
                 HStack(spacing:13){
@@ -206,8 +207,8 @@ struct AccessGuide:View {
                     } else {
                         Image(systemName:"square.and.arrow.down").font(.system(size:28)).foregroundStyle(mintInk).frame(width:48)
                         VStack(alignment:.leading,spacing:5){
-                            Text("从访达拖入一个 App").font(.system(size:15,weight:.medium))
-                            Text("也可以点击这里选择应用").foregroundStyle(dim).font(.callout)
+                            Text(ui("从访达拖入一个 App", "Drop an app from Finder")).font(.system(size:15,weight:.medium))
+                            Text(ui("也可以点击这里选择应用", "Or click here to choose one")).foregroundStyle(dim).font(.callout)
                         }
                     }
                     Spacer(minLength:0)
@@ -216,32 +217,32 @@ struct AccessGuide:View {
                 .background(mintInk.opacity(hover ? 0.18 : 0.05),in:RoundedRectangle(cornerRadius:14))
                 .overlay(RoundedRectangle(cornerRadius:14).stroke(mintInk.opacity(hover ? 1 : 0.52),style:StrokeStyle(lineWidth:1.2,dash:[5,4])))
                 .overlay(DropOverlay(client:client,accept:accept,highlight:{hover=$0},choose:choose))
-                .help(client==nil ? "从访达拖入 .app 文件" : "按住图标拖出应用，或点按更换")
+                .help(client==nil ? ui("从访达拖入 .app 文件", "Drop an .app from Finder") : ui("按住图标拖出应用，或点按更换", "Drag the icon out or click to change apps"))
                 HStack(spacing:14){
-                    Button(client==nil ? "选择 App…" : "更换 App…",action:choose)
+                    Button(client==nil ? ui("选择 App…", "Choose…") : ui("更换 App…", "Change…"),action:choose)
                     Spacer()
-                    Button("在访达显示"){if let client{NSWorkspace.shared.activateFileViewerSelecting([client.url])}}.disabled(client==nil).opacity(client==nil ? 0.40 : 1)
-                    Button(copied ? "已复制" : "复制路径",action:copyPath).disabled(client==nil).opacity(client==nil ? 0.40 : 1)
+                    Button(ui("在访达显示", "Show in Finder")){if let client{NSWorkspace.shared.activateFileViewerSelecting([client.url])}}.disabled(client==nil).opacity(client==nil ? 0.40 : 1)
+                    Button(copied ? ui("已复制", "Copied") : ui("复制路径", "Copy path"),action:copyPath).disabled(client==nil).opacity(client==nil ? 0.40 : 1)
                 }.buttonStyle(.link).foregroundStyle(mintInk).font(.system(size:12))
             }
             if !message.isEmpty{ Text(message).foregroundStyle(amber).font(.callout).fixedSize(horizontal:false,vertical:true) }
-            Picker("权限类型",selection:$page){
-                ForEach(AccessPage.allCases){item in Text(item.rawValue).tag(item)}
+            Picker(ui("权限类型", "Permission"),selection:$page){
+                ForEach(AccessPage.allCases){item in Text(item.label).tag(item)}
             }.labelsHidden().pickerStyle(.segmented)
             if page == .microphone{
-                Step(n:"1",title:"在目标 App 中开始录音或通话",subtitle:"首次使用时，核对弹窗中的应用名，再点击「允许」。如果使用网页，还要允许网站访问麦克风。")
-                Step(n:"2",title:"检查麦克风开关",subtitle:"在列表中找到\(targetLabel)。打开开关后，回到应用，将音频输入选为 Phone Mic。")
-                Text("麦克风页不支持手动拖入。如果列表为空，先让应用请求收音。仍无弹窗时，请检查系统隐私限制。").foregroundStyle(amber).font(.callout).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
+                Step(n:"1",title:ui("在目标 App 中开始录音或通话", "Start a recording or call in the app"),subtitle:ui("首次使用时，核对弹窗中的应用名，再点击「允许」。如果使用网页，还要允许网站访问麦克风。", "Check the app name and choose Allow. For a website, also allow the mic in your browser."))
+                Step(n:"2",title:ui("检查麦克风开关", "Check microphone access"),subtitle:ui("在列表中找到\(targetLabel)。打开开关后，回到应用，将音频输入选为 Phone Mic。", "Enable \(targetLabel) in the list. Back in the app, select Phone Mic as the input."))
+                Text(ui("麦克风页不支持手动拖入。如果列表为空，先让应用请求收音。仍无弹窗时，请检查系统隐私限制。", "The mic list only shows apps that have requested access. If no prompt appears, check privacy restrictions.")).foregroundStyle(amber).font(.callout).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
             }else{
-                Step(n:"1",title:"找到支持添加的权限页",subtitle:"在「隐私与安全性」中选择应用明确需要的权限。若仍在上次打开的子页，点左上角返回。")
-                Step(n:"2",title:"拖动上方 App 图标到权限列表",subtitle:"若无法拖入，先点上方「复制路径」，再点系统列表的「＋」，按 ⇧⌘G 粘贴并核对路径。")
-                Text("添加 App 不代表授权成功。由你在系统中确认。使用 Phone Mic 收音无需授予辅助功能、录屏或完全磁盘访问权限。").foregroundStyle(amber).font(.callout).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
+                Step(n:"1",title:ui("找到支持添加的权限页", "Find a list that allows adding apps"),subtitle:ui("在「隐私与安全性」中选择应用明确需要的权限。若仍在上次打开的子页，点左上角返回。", "In Privacy & Security, choose a permission the app explicitly needs. Go back if a subpage is open."))
+                Step(n:"2",title:ui("拖动上方 App 图标到权限列表", "Drag the app icon into the list"),subtitle:ui("若无法拖入，先点上方「复制路径」，再点系统列表的「＋」，按 ⇧⌘G 粘贴并核对路径。", "If drag is unavailable, copy the path, click + and press ⇧⌘G. Paste and verify the path."))
+                Text(ui("添加 App 不代表授权成功。由你在系统中确认。使用 Phone Mic 收音无需授予辅助功能、录屏或完全磁盘访问权限。", "Confirm changes in Settings. Phone Mic needs no Accessibility, Screen Recording or Full Disk Access.")).foregroundStyle(amber).font(.callout).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
             }
             Spacer(minLength:0)
             HStack {
-                Button("完成"){GuideWindow.shared.close()}.keyboardShortcut(.cancelAction)
+                Button(ui("完成", "Done")){GuideWindow.shared.close()}.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(page == .microphone ? "打开麦克风设置" : "打开隐私与安全性"){
+                Button(page == .microphone ? ui("打开麦克风设置", "Open Microphone settings") : ui("打开隐私与安全性", "Open Privacy & Security")){
                     show(page == .microphone ? .mic : .privacy)
                 }.buttonStyle(.borderedProminent).tint(Color(red:0.11,green:0.48,blue:0.40)).controlSize(.large)
             }

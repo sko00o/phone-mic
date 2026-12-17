@@ -27,6 +27,8 @@
 
 生成 Universal 应用、驱动及可下载 ZIP。测试直接从解开的安装包加载驱动二进制，用合成信号检查回环，不向系统安装驱动。浏览器测试通过回环地址临时接收，使用独立浏览器配置和临时测试证书，不需要真机麦克风。多端测试会创建三个接收服务，验证各自收到声音、一起静音、恢复、失效隔离、逐台移除和最终停止。
 
+可选的演示录制需要 FFmpeg 的 H.264 编码支持。构建后执行 ./tests/demo.sh，录制本地浏览器、示例 SwiftUI 窗口和合成音频驱动的电平变化。演示视频不带音轨。
+
 ## Linux
 
 在 Ubuntu 24.04 x86_64 上安装编译和测试依赖，软件包列表见 [工作流](../.github/workflows/ci.yml)。使用普通用户执行
@@ -51,14 +53,14 @@
 
 ## 自动发布
 
-普通的 main 提交、面向 main 的 PR 以及手动运行会执行三个平台的任务。只有推送版本标签才会发布。每次发布要先修改 VERSION、更新 docs/release.md，把提交合入 main，再在对应提交执行
+普通的 main 提交、面向 main 的 PR 以及手动运行会执行三个平台的任务。只有推送版本标签才会发布。每次发布要先修改 VERSION 和 native/Info.plist，更新 docs/release.md 及其中的版本链接，把提交合入 main，再在对应提交执行
 
     git tag "v$(cat VERSION)"
     git push origin "v$(cat VERSION)"
 
 - 版本格式为 v主版本.次版本.修订号。标签必须与 VERSION 相符，并指向 main 可追溯的提交。请勿移动已经发布的标签。
 - 三端构建和测试都通过后，发布任务下载当前运行的制品，校验文件、内置驱动、版本、架构及敏感内容，使用 git archive 生成完整源码并计算 SHA-256。GitHub Release 使用仓库的 GITHUB_TOKEN，只有发布任务请求 contents: write。
-- 依赖的 Actions 固定到提交。标签构建的临时制品保留一天，Release 中的资产独立保存。私有仓库使用 GitHub Actions 账户额度。工作流不修改套餐、账单设置或仓库默认令牌权限。
+- 依赖的 Actions 固定到提交。标签构建的临时制品保留一天，Release 中的资产独立保存。安装包、驱动、演示视频与源码包均提供 SHA-256 校验。
 - Mac 端为本地签名，Windows 端未做 Authenticode 签名。分发时应使用可信发布页并核对 SHA256SUMS。
 
 ## 真机验收

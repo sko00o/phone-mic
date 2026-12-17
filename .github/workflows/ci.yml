@@ -139,4 +139,4 @@ jobs:
             --notes-file docs/release.md \
             dist/PhoneMic-Linux-x86_64.tar.gz dist/PhoneMic-Windows-x86_64.zip \
             dist/PhoneMic-macOS-universal.zip dist/PhoneMic-Driver.pkg \
-            dist/PhoneMic-Source.tar.gz dist/SHA256SUMS
+            dist/PhoneMic-Demo.mp4 dist/PhoneMic-Source.tar.gz dist/SHA256SUMS

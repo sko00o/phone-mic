@@ -65,7 +65,7 @@ func network(ip net.IP) (*net.IPNet, error) {
 			return n, nil
 		}
 	}
-	return nil, fmt.Errorf("未检测到局域网地址，请连接 Wi-Fi 或网线")
+	return nil, fmt.Errorf("Connect to Wi-Fi or Ethernet. 未检测到局域网地址，请连接 Wi-Fi 或网线。")
 }
 func randomKey() string {
 	v := make([]byte, 24)

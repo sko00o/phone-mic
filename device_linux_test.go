@@ -16,6 +16,24 @@ import (
 	"time"
 )
 
+func TestPairingPage(t *testing.T) {
+	v := consoleView{PIN: "12345678", Name: "test<host>", Address: "https://192.0.2.8:47831/", QR: "dGVzdA=="}
+	for zh, label := range map[bool]string{false: "Start streaming", true: "开始传音"} {
+		var page bytes.Buffer
+		if err := pairingPage(&page, v, zh); err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{label, "1234 5678", "test&lt;host&gt;", v.Address, v.QR, "PhoneMic-Root.cer"} {
+			if !strings.Contains(page.String(), text) {
+				t.Errorf("pairing page missing %q", text)
+			}
+		}
+		if strings.Contains(page.String(), "#ZgotmplZ") || strings.Contains(page.String(), v.Name) {
+			t.Error("invalid HTML template escaping")
+		}
+	}
+}
+
 func TestIsolatedPipeWire(t *testing.T) {
 	dir := os.Getenv("PHONE_MIC_ISOLATED")
 	if dir == "" || dir != os.Getenv("XDG_RUNTIME_DIR") || !strings.HasPrefix(dir, "/tmp/phone-mic-test.") {
@@ -60,7 +78,7 @@ func TestIsolatedPipeWire(t *testing.T) {
 	if err != nil || state.PIN != "" || state.Link != "" || state.QR != "" || !state.Driver {
 		t.Fatal("private control socket failure", err)
 	}
-	for _, args := range [][]string{{"-a", "python3", "tests/panel_test.py"}, {"-a", "tests/launcher.sh"}} {
+	for _, args := range [][]string{{"-a", "python3", "tests/panel_test.py"}, {"-a", "python3", "tests/panel_test.py", "en"}, {"-a", "tests/launcher.sh"}} {
 		cmd := exec.CommandContext(ctx, "xvfb-run", args...)
 		if log, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("GTK panel %v: %s", err, log)

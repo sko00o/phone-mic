@@ -1,0 +1,37 @@
+name: Bug report
+description: Pairing, installation or audio problems
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post pairing links, codes, QR images, private keys, recordings or network logs.
+        For a security issue, use [private reporting](https://github.com/sko00o/phone-mic/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Phone Mic version and receiver OS
+      placeholder: v1.3.0 on Ubuntu 24.04 x86_64
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Phone OS and browser
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Installation or launch
+        - HTTPS or pairing
+        - Sending from the phone
+        - Selecting the virtual microphone
+        - Using multiple receivers
+        - Other
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected result and actual result
+      description: Include whether the receiver meter moved and which input was selected.
+    validations:
+      required: true

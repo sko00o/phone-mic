@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{if .Chinese}}zh-CN{{else}}en{{end}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Phone Mic · {{.Name}} 配对</title>
+<title>Phone Mic · {{.Name}} {{if .Chinese}}配对{{else}}pairing{{end}}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#08181a;color:#eef9f5;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;display:grid;min-height:100svh;place-items:center;padding:26px}
 main{width:min(790px,100%)}header,.device,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -20,19 +20,27 @@ header{margin:0 0 24px}header b{font-size:22px;letter-spacing:-.8px;display:flex
 <header><b><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M4 13v4m6-9v13m7-17v20m7-16v13m6-8v4M10 26q7 7 14 0"/></svg> Phone Mic</b><span class="device">{{.Name}} · Linux</span></header>
 <section>
 <div class="row">
-<div class="qr"><img src="data:image/png;base64,{{.QR}}" alt="手机配对二维码"><div class="pin">配对码 <b>{{slice .PIN 0 4}} {{slice .PIN 4}}</b></div></div>
-<div><h1>让手机为 {{.Name}} 收音</h1><ol>
+<div class="qr"><img src="data:image/png;base64,{{.QR}}" alt="{{if .Chinese}}手机配对二维码{{else}}Pairing QR code{{end}}"><div class="pin">{{if .Chinese}}配对码{{else}}PIN{{end}} <b>{{slice .PIN 0 4}} {{slice .PIN 4}}</b></div></div>
+<div>{{if .Chinese}}<h1>让手机为 {{.Name}} 收音</h1><ol>
 <li>手机连接同一局域网，用相机扫码，也可以在 Safari 或 Chrome 输入<br><code>{{.Address}}</code></li>
 <li>点击<strong>「开始传音」</strong>，允许浏览器使用麦克风，保持网页在前台。</li>
 <li>在 {{.Name}} 的通话、录音或浏览器应用中选择 <strong>Phone Mic</strong>。结束时在手机点「结束传音」。</li>
-</ol></div></div>
-<details><summary>首次连接时，手机提示证书不受信任</summary>
+</ol>{{else}}<h1>Use your phone as a mic for {{.Name}}</h1><ol>
+<li>Join the same network. Scan the QR code or open this address in Safari or Chrome<br><code>{{.Address}}</code></li>
+<li>Tap <strong>Start streaming</strong>, allow microphone access and keep the page visible.</li>
+<li>Choose <strong>Phone Mic</strong> in the app on {{.Name}}. Tap Stop streaming on the phone when done.</li>
+</ol>{{end}}</div></div>
+<details>{{if .Chinese}}<summary>首次连接时，手机提示证书不受信任</summary>
 <p>本机为 {{.Name}} 生成了独立证书。核对手机地址和指纹，无法确认时请停止。若手机要求先信任证书，可把同目录下的 <a href="./PhoneMic-Root.cer" download="PhoneMic-Root.cer">PhoneMic-Root.cer</a> 通过隔空投送或 USB 传到自己的手机。此操作会改变手机的信任设置，按需选择。</p>
 <p>iPhone 可在「设置 → 通用 → VPN 与设备管理」检查并安装描述文件，再到「通用 → 关于本机 → 证书信任设置」确认信任。Android 在设置里搜索「安装证书」，选择已核对的 CA 证书。停止使用后可移除这张证书。</p>
 <p>本地根证书 SHA-256</p><code>{{.Root}}</code><p>网站证书 SHA-256</p><code>{{.Leaf}}</code>
-</details>
+{{else}}<summary>My phone does not trust this certificate</summary>
+<p>Verify the address on {{.Name}} and the fingerprints below. Stop if you cannot verify them. Transfer only the public <a href="./PhoneMic-Root.cer" download="PhoneMic-Root.cer">PhoneMic-Root.cer</a> by USB or AirDrop to your own phone. Adding a root changes your phone’s trust settings.</p>
+<p>On iPhone, check the profile under General → VPN &amp; Device Management, then review General → About → Certificate Trust Settings. On Android, look for “Install a certificate” and check the CA file. Remove the matching certificate after use.</p>
+<p>Local root SHA-256</p><code>{{.Root}}</code><p>Website SHA-256</p><code>{{.Leaf}}</code>
+{{end}}</details>
 </section>
-<footer><b>请勿分享此页面或二维码。</b> 这是本地配对页。服务器重启或更换配对码后，请重新获取配对页。</footer>
+<footer>{{if .Chinese}}<b>请勿分享此页面或二维码。</b> 这是本地配对页。服务器重启或更换配对码后，请重新获取配对页。{{else}}<b>Keep this page and QR code private.</b> Export a fresh page after restarting the service or resetting the PIN.{{end}}</footer>
 </main>
 </body>
 </html>

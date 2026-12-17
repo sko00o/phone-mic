@@ -1,12 +1,25 @@
-手机用 Safari 或 Chrome 扫码配对，点击「开始传音」后保持网页在前台。多台电脑同时使用时，先在手机展开「添加其他电脑」，逐一输入对应地址和配对码。最多同时连接三台，每台都需要受手机信任的 HTTPS 证书。
+## Phone Mic 1.3
 
-| 系统 | 下载文件 | 应用中选择的麦克风 |
+Use your phone's browser as a microphone for up to three computers on one
+trusted network. This release adds English alongside Chinese in the phone
+page and desktop receivers, updates the mute and input indicators, and
+includes installation guides, source and license notices.
+
+[Watch the demo](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-Demo.mp4) · [Setup](https://github.com/sko00o/phone-mic/blob/v1.3.0/README.md) · [中文说明](https://github.com/sko00o/phone-mic/blob/v1.3.0/README.zh-CN.md)
+
+| Platform / 平台 | Download / 下载 | Recording input / 录音输入 |
 | --- | --- | --- |
-| Linux x86_64 | PhoneMic-Linux-x86_64.tar.gz | Phone Mic |
-| Windows 10 / 11 x64 | PhoneMic-Windows-x86_64.zip | CABLE Output |
-| macOS 14+，Apple Silicon 或 Intel | PhoneMic-macOS-universal.zip | Phone Mic |
+| Linux x86-64 · Ubuntu 24.04 | [Linux tar.gz](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-Linux-x86_64.tar.gz) | Phone Mic |
+| Windows 10 / 11 x64 | [Windows zip](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-Windows-x86_64.zip) | CABLE Output |
+| macOS 14+ · Apple silicon / Intel | [Mac zip](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-macOS-universal.zip) | Phone Mic |
 
-- Linux 使用 PipeWire、WirePlumber 和用户级 systemd，安装步骤见压缩包内的中文说明。
-- Windows 需先单独安装 [VB-CABLE](https://vb-audio.com/Cable/)。接收程序未经 Authenticode 签名。没有虚拟线时只能查看音量。
-- Mac 应用已内置驱动安装包，单独的 PhoneMic-Driver.pkg 无需重复下载。应用与驱动使用本地签名，未经 Apple 公证。安装驱动需要管理员验证。
-- 建议使用 SHA256SUMS 核对文件。PhoneMic-Source.tar.gz 包含对应的完整源码和构建脚本。
+- Linux needs a user session with PipeWire and WirePlumber. The GTK panel is optional.
+- Windows needs [VB-CABLE](https://vb-audio.com/Cable/) installed separately. The app is unsigned.
+- The Mac zip includes the driver. Install it once with administrator approval. The app and driver are signed locally without Apple notarization.
+- Check SHA256SUMS before opening. PhoneMic-Source.tar.gz contains the matching source and build scripts. The demo uses a synthetic signal and an inactive QR code.
+
+### 中文
+
+手机无需安装 App。用 Safari 或 Chrome 扫码，核对接收端地址和证书后点击「开始传音」，允许麦克风并保持页面在前台。需要同时传给其他电脑时，先展开「添加其他电脑」，逐一输入地址和各自的配对码。
+
+Linux 需 PipeWire 和 WirePlumber。Windows 程序未签名，需另装 VB-CABLE 并重启。Mac 压缩包已带驱动，安装驱动需要管理员验证，应用与驱动使用本地签名，未经 Apple 公证。请核对 SHA256SUMS，妥善保管配对信息。

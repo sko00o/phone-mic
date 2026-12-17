@@ -130,7 +130,7 @@ func certificate(dir string, ip net.IP) (certInfo, error) {
 		return info, err
 	}
 	if !load() {
-		return info, fmt.Errorf("无法载入本地 HTTPS 证书")
+		return info, fmt.Errorf("Cannot load local HTTPS certificate. 无法载入本地 HTTPS 证书。")
 	}
 	return info, nil
 }

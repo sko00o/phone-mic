@@ -12,18 +12,18 @@
 <main>
 <header>
   <div class="brand"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M4 13v4m6-9v13m7-17v20m7-16v13m6-8v4M10 26q7 7 14 0"/></svg>Phone Mic</div>
-  <span id="pill">连接中</span>
+  <span id="pill" data-en="Connecting">连接中</span>
 </header>
 <section id="pairing" hidden>
-  <div class="eyebrow">连接到接收端</div>
-  <h1>输入配对码</h1>
-  <p>查看电脑上 Phone Mic 配对页中的 8 位数字。</p>
-  <form id="form"><input id="pin" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" aria-label="配对码" autocomplete="off" required placeholder="00000000"><button class="primary" type="submit">连接</button></form>
+  <div class="eyebrow" data-en="Pair with a computer">连接到接收端</div>
+  <h1 data-en="Enter your PIN">输入配对码</h1>
+  <p data-en="Enter the eight digits shown on the computer.">查看电脑上 Phone Mic 配对页中的 8 位数字。</p>
+  <form id="form"><input id="pin" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" aria-label="配对码" autocomplete="off" required placeholder="00000000"><button class="primary" type="submit" data-en="Connect">连接</button></form>
 </section>
 <section id="console" hidden>
   <div class="center">
-    <h1 id="title">准备就绪</h1>
-    <p id="hint">点击麦克风并允许浏览器使用它</p>
+    <h1 id="title" data-en="Ready to stream">准备就绪</h1>
+    <p id="hint" data-en="Tap the mic and allow microphone access">点击麦克风并允许浏览器使用它</p>
   </div>
   <button id="mic" type="button" aria-label="开始传音">
     <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
@@ -32,31 +32,31 @@
       <path id="slash" d="M12 12l56 56" stroke-width="6"/>
     </svg>
   </button>
-  <div id="action">开始传音</div>
+  <div id="action" data-en="Start streaming">开始传音</div>
   <canvas id="wave" width="640" height="100" aria-label="实时音量"></canvas>
   <div class="route">
-    <div class="line"><span class="small">主设备</span><strong id="host"></strong></div>
-    <div class="line"><span class="small">音频输入</span><strong id="route"></strong></div>
+    <div class="line"><span class="small" data-en="Primary">主设备</span><strong id="host"></strong></div>
+    <div class="line"><span class="small" data-en="Audio input">音频输入</span><strong id="route"></strong></div>
   </div>
   <ul id="outputs" aria-live="polite" hidden></ul>
   <details id="more">
-    <summary>添加其他电脑</summary>
-    <p>最多同时连接三台。请先确认每台电脑的 HTTPS 证书均已受手机信任。</p>
+    <summary data-en="Add another computer">添加其他电脑</summary>
+    <p data-en="Connect up to three computers. Trust each HTTPS certificate on your phone first.">最多同时连接三台。请先确认每台电脑的 HTTPS 证书均已受手机信任。</p>
     <form id="add">
-      <label>其他电脑的局域网地址
+      <label><span data-en="Computer address on this network">其他电脑的局域网地址</span>
         <input id="target" autocomplete="off" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="IP 地址或完整 HTTPS 地址" required>
       </label>
-      <label>该电脑的 8 位配对码
+      <label><span data-en="Eight-digit PIN from that computer">该电脑的 8 位配对码</span>
         <input id="other-pin" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" placeholder="00000000" required>
       </label>
-      <button id="link" type="submit" class="primary">配对这台电脑</button>
+      <button id="link" type="submit" class="primary" data-en="Pair computer">配对这台电脑</button>
     </form>
     <p id="add-error" role="alert" hidden></p>
   </details>
-  <button id="stop" hidden>结束传音</button>
+  <button id="stop" hidden data-en="Stop streaming">结束传音</button>
 </section>
 <p id="error" role="alert" hidden></p>
-<footer><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>局域网加密传输 · 请保持网页在前台</footer>
+<footer><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg><span data-en="Encrypted over LAN · Keep this page open">局域网加密传输 · 请保持网页在前台</span></footer>
 </main>
 </body>
 </html>

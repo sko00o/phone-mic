@@ -11,7 +11,7 @@ async function until(label,condition){
 async function test(engine,name){
   const b=await engine.launch({headless:true});
   try{
-    const page=await b.newPage({ignoreHTTPSErrors:true,viewport:{width:375,height:740},isMobile:true,hasTouch:true});
+    const page=await b.newPage({ignoreHTTPSErrors:true,viewport:{width:375,height:740},isMobile:true,hasTouch:true,locale:name==="Chromium"?"zh-CN":"en-US"});
     page.setDefaultTimeout(7500);
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
@@ -50,7 +50,7 @@ async function test(engine,name){
     fs.writeFileSync(file+".rotate","");
     await until("revoked",s=>!s[2].Active);
     const start=state()[0].Frames;
-    await page.locator("#outputs li").last().getByText(/已断开/).waitFor();
+    await page.locator("#outputs li").last().getByText(name==="Chromium"?/已断开/:/Disconnected/).waitFor();
     await until("two still live",s=>s[0].Frames>start+14400 && s[1].Active && s[1].Played>0 && !s[2].Active);
     await page.locator("#outputs button").first().click();
     await until("explicit remove",s=>s[0].Active&&!s[1].Active&&!s[2].Active);

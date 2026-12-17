@@ -1,13 +1,33 @@
-Phone Mic for Windows · 64 位 Windows 10 / 11
+Phone Mic for Windows 10 and 11 • x64
 
-1. 从 https://vb-audio.com/Cable/ 获取官方 VB-CABLE。如果没有安装，请按厂商说明安装并重启电脑。此包没有附带第三方驱动，安装驱动需要管理员权限。
-2. 解压整个文件夹，运行 PhoneMic.exe。程序未做 Authenticode 签名。仅从你确认的发布页下载并核对 SHA256SUMS。程序只需要普通用户权限。
-3. 选择手机和电脑共同使用的局域网。如果有多张网卡，先点「停止接收」，再选择正确的网卡，点击「开始接收」。如果系统询问防火墙权限，只在你信任的专用网络中允许。请不要配置公网转发。
-4. 手机扫描二维码，用 Safari 或 Chrome 打开。若要求信任证书，请在电脑点击「证书说明」，核对网址和 SHA-256 指纹。只传送公开的 .cer 文件，不要分享 identity.pem、配对码或二维码。信任证书会改变手机的信任设置。请只在自己的设备上操作，使用完毕可移除。
-5. 在手机点击「开始传音」并允许麦克风。保持网页在前台。要同时传到其他电脑，请在开始前展开「添加其他电脑」，逐个输入地址和对应的 8 位配对码。每台都需要通过浏览器的证书验证。
-6. 在需要收音的 Windows 应用中选择 CABLE Output (VB-Audio Virtual Cable) 作为录音设备。Phone Mic 自动把音频送入 CABLE Input。请保留原本的系统扬声器，不要开启「侦听此设备」。
-7. 结束后在手机上点「结束传音」。点「断开并换码」可使之前的链接失效。关闭 Windows 窗口会停止接收。应用不录音，不修改系统默认设备，不添加开机任务。
+1. Install the standard VB-CABLE from https://vb-audio.com/Cable/ and restart
+   Windows. The driver requires an administrator and is distributed separately.
+   Without it, Phone Mic can display the incoming level only.
+2. Check the archive against SHA256SUMS from the release. Extract the entire
+   folder and open PhoneMic.exe as your normal user. The executable has no
+   Authenticode signature.
+3. Choose the LAN shared with your phone. To change networks, stop receiving,
+   switch adapters, then start again. Allow firewall access only on a trusted
+   private network. Keep TCP port 47831 off the public internet.
+4. Scan the QR on the PC using Safari or Chrome on your phone. Alternatively,
+   open the HTTPS address shown and enter its eight-digit PIN. Keep the QR,
+   PIN and pairing URL private. If asked to trust a certificate, open
+   Certificates on the PC and compare the address and SHA-256 fingerprints.
+   Transfer only the public .cer to your own phone. Never share identity.pem.
+   Adding a CA changes the phone's trust settings. Stop if you cannot verify
+   it and remove that trust after use.
+5. To send to multiple computers, add up to two more addresses and their PINs
+   before streaming. Each certificate must be trusted by the phone. Tap Start
+   streaming, allow the microphone, and keep the page visible. Tap again to mute.
+6. Select CABLE Output (VB-Audio Virtual Cable) as the recording device in the
+   call or recording app. Phone Mic sends audio to CABLE Input. Keep the
+   regular speakers as the playback device and leave device monitoring off.
+   If the meter is moving but the app is silent, check its microphone
+   permission. Both cable endpoints must be enabled and use the original names.
+7. Stop on the phone when finished. Reset PIN to revoke the pairing link or
+   close the PC window to stop receiving. The receiver does not save audio,
+   set itself to start at login, or change the system default devices.
 
-没有识别到虚拟音频线时，只能在窗口中检查手机信号。请检查官方标准 VB-CABLE 的 CABLE Input、CABLE Output 是否启用并保持原名，安装后请重启并重新连接。接收程序使用 WinMM 输出 48 kHz、双声道 16 位 PCM。其他虚拟音频线或重命名后的端点无法自动匹配。
-
-卸载时关闭程序，删除解压目录。若不再使用，请先移除手机上的证书信任，再清理 %LOCALAPPDATA%\Phone Mic\TLS。独立安装的 VB-CABLE 由其官方安装程序管理。
+To remove, close Phone Mic and delete the extracted folder. After removing
+the matching certificate trust on the phone, you can remove the files in
+%LOCALAPPDATA%\Phone Mic\TLS. Use the vendor's installer to manage VB-CABLE.

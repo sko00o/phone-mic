@@ -1,5 +1,15 @@
 "use strict";
 const $=id=>document.getElementById(id);
+const chinese=/^zh(?:-|$)/i.test(navigator.language);
+const t=(zh,en)=>chinese?zh:en;
+if(!chinese){
+  document.documentElement.lang="en";
+  document.title="Phone Mic";
+  for(const el of document.querySelectorAll("[data-en]"))el.textContent=el.dataset.en;
+  $("pin").setAttribute("aria-label","Pairing PIN");
+  $("wave").setAttribute("aria-label","Live level");
+  $("target").placeholder="IP address or HTTPS URL";
+}
 const ui=$("console"), wave=$("wave"), draw=wave.getContext("2d");
 const samples=new Array(61).fill(0);
 let key=location.hash.slice(1), run=null, routeReady=false;
@@ -75,12 +85,12 @@ class Output {
     this.state=document.createElement("small");
     label.append(this.state);
     const remove=document.createElement("button");
-    remove.type="button";remove.textContent="移除";
+    remove.type="button";remove.textContent=t("移除", "Remove");
     remove.onclick=()=>{
       extras.delete(this.host);this.row.remove();this.stop(true);updateOutputs();
     };
     this.row.append(label,remove);$("outputs").append(this.row);
-    this.show(info.driver?"已配对":"已配对 · 仅测音量",!info.driver);
+    this.show(info.driver?t("已配对", "Paired"):t("已配对 · 仅测音量", "Paired · Meter only"),!info.driver);
   }
   show(msg,warn=false){
     this.state.textContent=msg;
@@ -89,13 +99,13 @@ class Output {
   fail(stream){
     if(this.stream!==stream)return;
     this.stop(true);
-    this.show("已断开 · 移除后重新配对",true);
+    this.show(t("已断开 · 移除后重新配对", "Disconnected · Remove and pair again"),true);
   }
   async start(r){
     if(this.dead)return;
     const stream={r,seq:0,flight:0,played:0};
     this.stream=stream;
-    this.show("正在连接");
+    this.show(t("正在连接", "Connecting"));
     try {
       const info=await this.post("start",this.key);
       if(this.stream!==stream){
@@ -104,7 +114,7 @@ class Output {
       }
       stream.session=info.session;
       if(r.muted)await this.toggle(r,true);
-      if(this.stream===stream && !r.muted)this.show(info.driver?"正在传音":"仅测音量",!info.driver);
+      if(this.stream===stream && !r.muted)this.show(info.driver?t("正在传音", "Streaming"):t("仅测音量", "Meter only"),!info.driver);
     }catch{this.fail(stream)}
   }
   send(r,buf){
@@ -120,10 +130,10 @@ class Output {
     try {
       const v=await this.post("alive",s.session);
       if(this.stream!==s)return;
-      if(r.muted)this.show("已静音");
-      else if(!v.driver)this.show("仅测音量 · 请检查驱动",true);
-      else if(v.played>s.played)this.show("音频已送达");
-      else this.show("等待应用收音");
+      if(r.muted)this.show(t("已静音", "Muted"));
+      else if(!v.driver)this.show(t("仅测音量 · 请检查驱动", "Meter only · Check driver"),true);
+      else if(v.played>s.played)this.show(t("音频已送达", "Audio delivered"));
+      else this.show(t("等待应用收音", "Waiting for an app"));
       s.played=v.played;
     }catch{this.fail(s)}finally{s.checking=false}
   }
@@ -135,13 +145,13 @@ class Output {
       await this.post(mute?"mute":"resume",s.session,s.seq);
       if(this.stream!==s)return;
       s.paused=mute;
-      this.show(mute?"已静音":"正在传音");
+      this.show(mute?t("已静音", "Muted"):t("正在传音", "Streaming"));
     }catch{this.fail(s)}
   }
   stop(drop=false){
     const s=this.stream;
     this.stream=null;
-    if(!this.dead)this.show("已停止");
+    if(!this.dead)this.show(t("已停止", "Stopped"));
     const done=s?.session ? this.post("stop",s.session).catch(()=>{}) : Promise.resolve();
     if(drop){
       this.key="";
@@ -153,9 +163,9 @@ $("add").onsubmit=async event=>{
   event.preventDefault();
   if(adding || run || extras.size>=2)return;
   const host=parseTarget($("target").value);
-  if(!host)return outputError("请输入同一局域网内的 IPv4 地址，默认端口为 47831。");
-  if(host===location.host || extras.has(host))return outputError("这台电脑已在列表中。");
-  adding=true;updateOutputs();outputError();$("link").textContent="配对中…";
+  if(!host)return outputError(t("请输入同一局域网内的 IPv4 地址，默认端口为 47831。", "Enter a local IPv4 address. The default port is 47831."));
+  if(host===location.host || extras.has(host))return outputError(t("这台电脑已在列表中。", "This computer is already in the list."));
+  adding=true;updateOutputs();outputError();$("link").textContent=t("配对中…", "Pairing…");
   let out;
   try {
     out=new Output(host);
@@ -165,25 +175,30 @@ $("add").onsubmit=async event=>{
     $("add").reset();$("more").open=false;
   }catch(e){
     out?.destroy();
-    outputError(e.status===401?"该电脑的配对码不正确。":e.status===429?"请稍后重试。":e.status===409?"该电脑正在接收另一部手机的音频。":"连接失败，请检查地址、证书信任及两端版本。");
+    outputError(e.status===401?t("该电脑的配对码不正确。", "Incorrect PIN for that computer."):e.status===429?t("请稍后重试。", "Please try again later."):e.status===409?t("该电脑正在接收另一部手机的音频。", "That computer is receiving audio from another phone."):t("连接失败，请检查地址、证书信任及两端版本。", "Check the address, certificate trust and receiver versions."));
   }finally{
-    $("other-pin").value="";adding=false;$("link").textContent="配对这台电脑";updateOutputs();
+    $("other-pin").value="";adding=false;$("link").textContent=t("配对这台电脑", "Pair computer");updateOutputs();
   }
 };
 
+function inputName(){return platform==="windows"?"CABLE Output":"Phone Mic"}
+function mutedInput(){return inputName()+t(" · 静音"," · Muted")}
 function setMode(mode){
   ui.dataset.mode=mode;
   const live=mode==="live", muted=mode==="muted", waiting=mode==="waiting";
   updateOutputs();
   $("stop").hidden=!run;
-  $("pill").textContent=live?"传音中":muted?"已静音":waiting?"正在连接":"已配对";
-  $("title").textContent=live?"正在传音":muted?"麦克风已静音":waiting?"正在准备":"准备就绪";
-  $("hint").textContent=live?"对着手机说话，观察下方音量":muted?"点击下方按钮继续传音":waiting?"请允许浏览器使用麦克风":"点击麦克风并允许浏览器使用它";
-  const act=live?"点击静音":muted?"继续传音":waiting?"连接中…":"开始传音";
+  $("pill").textContent=live?t("传音中", "Live"):muted?t("已静音", "Muted"):waiting?t("正在连接", "Connecting"):t("已配对", "Paired");
+  $("title").textContent=live?t("正在传音", "Streaming"):muted?t("麦克风已静音", "Microphone muted"):waiting?t("正在准备", "Getting ready"):t("准备就绪", "Ready to stream");
+  $("hint").textContent=live?t("对着手机说话，观察下方音量", "Speak into your phone and watch the level"):muted?t("点击下方按钮继续传音", "Tap the microphone to resume"):waiting?t("请允许浏览器使用麦克风", "Allow this page to use the microphone"):t("点击麦克风并允许浏览器使用它", "Tap the mic and allow microphone access");
+  const act=live?t("点击静音", "Tap to mute"):muted?t("继续传音", "Resume"):waiting?t("连接中…", "Connecting…"):t("开始传音", "Start streaming");
   $("action").textContent=act;
   $("mic").setAttribute("aria-label",act);
   if(!live){samples.fill(0);meter(0)}
-  if(!run)route(routeReady?"Phone Mic":"仅测音量 · 请检查驱动",!routeReady);
+  if(!routeReady)route(t("仅测音量 · 请检查驱动", "Meter only · Check driver"),true);
+  else if(muted)route(mutedInput());
+  else if(live)route(t("等待接收","Waiting for audio"));
+  else if(!run)route(inputName());
 }
 function meter(level){
   samples.shift();samples.push(Math.min(1,Math.sqrt(level)*1.85));
@@ -205,31 +220,31 @@ async function post(path,token,body=null,seq){
   }finally{clearTimeout(timer)}
 }
 function promptPair(msg){
-  ui.hidden=true;$("pairing").hidden=false;$("pill").textContent="待配对";error(msg);
+  ui.hidden=true;$("pairing").hidden=false;$("pill").textContent=t("待配对", "Pairing");error(msg);
 }
 async function pair(code){
   try{
     error();const info=await post("pair",code);
     key=info.key;
     platform=info.platform;
-    $("host").textContent=(platforms[platform]||"主设备")+" · "+location.host;
+    $("host").textContent=(platforms[platform]||t("主设备", "Primary"))+" · "+location.host;
     $("pin").value="";
     // Fragments stay on this phone and are not sent with page requests.
     history.replaceState(null,"","/#"+key);
     routeReady=info.driver;
     $("pairing").hidden=true;ui.hidden=false;setMode("idle");
-    if(info.busy)error("另一部手机正在传音，请先断开它。")
+    if(info.busy)error(t("另一部手机正在传音，请先断开它。", "Disconnect the other phone before starting."))
   }catch(e){
-    promptPair(e.status===401?"配对码不正确或已更新，请查看接收端。":e.status===429?"尝试过多，请稍后再试或直接扫码。":"无法连接，请检查手机与电脑是否在同一局域网。")
+    promptPair(e.status===401?t("配对码不正确或已更新，请查看接收端。", "Incorrect or expired PIN. Check the receiver."):e.status===429?t("尝试过多，请稍后再试或直接扫码。", "Too many attempts. Try later or scan the QR code."):t("无法连接，请检查手机与电脑是否在同一局域网。", "Check that the phone and computer are on the same network."))
   }
 }
 $("form").onsubmit=event=>{event.preventDefault();pair($("pin").value.trim())};
 function explain(e){
-  if(e.status===409)return "另一部手机正在传音，请先断开它。";
-  if(e.status===401)return "连接已失效，请重新扫描 电脑上的二维码。";
-  if(e.name==="NotAllowedError" || e.name==="SecurityError")return "请在浏览器的网站设置里允许使用麦克风。如果 Safari 拒绝本地证书，请查看 电脑上的证书说明。";
-  if(e.name==="NotFoundError" || e.name==="NotReadableError")return "麦克风不可用，请先结束通话或关闭占用麦克风的应用。";
-  return e.userMessage || "传音中断，请检查局域网并重新开始。"
+  if(e.status===409)return t("另一部手机正在传音，请先断开它。", "Disconnect the other phone before starting.");
+  if(e.status===401)return t("连接已失效，请重新扫描电脑上的二维码。", "Pairing expired. Scan the QR code again.");
+  if(e.name==="NotAllowedError" || e.name==="SecurityError")return t("请在浏览器的网站设置里允许使用麦克风。如果 Safari 拒绝本地证书，请查看电脑上的证书说明。", "Allow the microphone in browser site settings. If Safari rejects the certificate, check Certificates on the computer.");
+  if(e.name==="NotFoundError" || e.name==="NotReadableError")return t("麦克风不可用，请先结束通话或关闭占用麦克风的应用。", "Microphone unavailable. End any calls or close other recording apps.");
+  return e.userMessage || t("传音中断，请检查局域网并重新开始。", "Stream interrupted. Check your network and start again.")
 }
 async function keepAwake(r){
   try{const lock=await navigator.wakeLock.request("screen");if(run===r)r.lock=lock;else lock.release()}catch{}
@@ -295,13 +310,13 @@ async function heartbeat(r){
   r.checking=true;
   for(const out of extras.values())out.check(r);
   try{
-    if(!r.muted && performance.now()-r.lastPacket>4000)throw {userMessage:"手机未提供音频，请保持浏览器在前台并重新开始。"};
+    if(!r.muted && performance.now()-r.lastPacket>4000)throw {userMessage:t("手机未提供音频，请保持浏览器在前台并重新开始。", "No audio from the phone. Keep this page visible and try again.")};
     const s=await post("alive",r.session);
     if(run!==r)return;
-    if(!s.driver)route("仅测音量 · 请检查驱动",true);
-    else if(r.muted)route("Phone Mic · 静音");
-    else if(s.played>r.played)route(platform==="windows"?"请选择 CABLE Output":s.default?"Phone Mic · 已设为默认":"请选择 Phone Mic");
-    else route("等待应用收音");
+    if(!s.driver)route(t("仅测音量 · 请检查驱动", "Meter only · Check driver"),true);
+    else if(r.muted)route(mutedInput());
+    else if(s.played>r.played)route(platform==="windows"?t("请选择 CABLE Output", "Select CABLE Output"):s.default?t("Phone Mic · 已设为默认", "Phone Mic · Default"):t("请选择 Phone Mic", "Select Phone Mic"));
+    else route(t("等待应用收音", "Waiting for an app"));
     r.played=s.played
   }catch(e){fail(r,e)}finally{r.checking=false}
 }
@@ -309,7 +324,7 @@ async function start(){
   error();
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !Audio){
-    error("请用 Safari 或 Chrome 打开电脑生成的 HTTPS 地址，检查证书和麦克风权限。");return
+    error(t("请用 Safari 或 Chrome 打开电脑生成的 HTTPS 地址，检查证书和麦克风权限。", "Open the receiver's HTTPS address in Safari or Chrome. Check certificate trust and microphone permission."));return
   }
   if(adding || run)return;
   const r={seq:0,inFlight:0,muted:false,played:0};
@@ -317,10 +332,10 @@ async function start(){
   try{
     try{r.ctx=new Audio({sampleRate:48000,latencyHint:"interactive"})}catch{r.ctx=new Audio()}
     const ready=r.ctx.resume().catch(()=>{});
-    r.permissionTimer=setTimeout(()=>end(r,"等待超时，请检查浏览器麦克风权限。"),45000);
+    r.permissionTimer=setTimeout(()=>end(r,t("等待超时，请检查浏览器麦克风权限。", "Request timed out. Check microphone permission.")),45000);
     const media=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true,echoCancellation:true,autoGainControl:true},video:false});
-    if(run!==r || document.hidden){media.getTracks().forEach(t=>t.stop());end(r,"请保持网页在前台。");return}
-    r.stream=media;r.stream.getAudioTracks()[0].onended=()=>end(r,"麦克风连接已结束。");
+    if(run!==r || document.hidden){media.getTracks().forEach(t=>t.stop());end(r,t("请保持网页在前台。", "Keep this page visible."));return}
+    r.stream=media;r.stream.getAudioTracks()[0].onended=()=>end(r,t("麦克风连接已结束。", "Microphone disconnected."));
     await ready;if(run!==r)return;
     await connect(r);if(run!==r)return;
     const info=await post("start",key);
@@ -328,7 +343,6 @@ async function start(){
     clearTimeout(r.permissionTimer);
     r.session=info.session;routeReady=info.driver;r.lastPacket=performance.now();
     for(const out of extras.values())out.start(r);
-    route(routeReady?"等待接收":"仅测音量 · 请检查驱动",!routeReady);
     r.timer=setInterval(()=>heartbeat(r),1200);setMode("live");keepAwake(r)
   }catch(e){fail(r,e)}
 }
@@ -348,5 +362,5 @@ async function toggle(r){
 $("mic").onclick=()=>run?toggle(run):start();
 $("stop").onclick=()=>end(run);
 window.addEventListener("pagehide",()=>end(run));
-document.addEventListener("visibilitychange",()=>{if(document.hidden && run?.stream)end(run,"网页转入后台，传音已停止。")});
+document.addEventListener("visibilitychange",()=>{if(document.hidden && run?.stream)end(run,t("网页转入后台，传音已停止。", "Streaming stopped when this page went into the background."))});
 if(key)pair(key);else promptPair("");

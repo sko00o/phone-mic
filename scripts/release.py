@@ -3,6 +3,7 @@
 import hashlib
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -15,8 +16,10 @@ MAC = "PhoneMic-macOS-universal.zip"
 PKG = "PhoneMic-Driver.pkg"
 LINUX = "PhoneMic-Linux-x86_64.tar.gz"
 WINDOWS = "PhoneMic-Windows-x86_64.zip"
+DEMO = "PhoneMic-Demo.mp4"
 SOURCE = "PhoneMic-Source.tar.gz"
-ARTIFACTS = [LINUX, MAC, PKG, WINDOWS, SOURCE]
+BINARIES = [LINUX, MAC, PKG, WINDOWS]
+ARTIFACTS = [*BINARIES, DEMO, SOURCE]
 
 
 def require(condition, message):
@@ -43,12 +46,21 @@ def safe(name, data):
             f"Private material or workstation path found in {name}")
 
 
+def check_notices(read, prefix, names):
+    for name in ["LICENSE", "NOTICE.md", "licenses/Go-BSD.txt", *names]:
+        require(read(prefix + name) == (ROOT / name).read_bytes(), "Wrong packaged license: " + name)
+
+
 def verify_binaries(value):
-    for filename in ARTIFACTS[:-1]:
+    for filename in BINARIES:
         p = DEST / filename
         require(p.is_file() and not p.is_symlink() and p.stat().st_size > 100000, "Missing " + filename)
-    with zipfile.ZipFile(DEST / MAC) as mac:
+    # Apple's ditto emits UTF-8 filenames without setting the ZIP UTF-8 flag.
+    with zipfile.ZipFile(DEST / MAC, metadata_encoding="utf-8") as mac:
         prefix = "Phone Mic.app/Contents/"
+        check_notices(mac.read, prefix + "Resources/", [])
+        for doc in ("Mac.txt", "使用说明.txt"):
+            require(mac.read(prefix + "Resources/" + doc) == (ROOT / ("docs/Mac.txt" if doc == "Mac.txt" else doc)).read_bytes(), "Missing Mac guide")
         for f in mac.infolist():
             require(f.filename.startswith("Phone Mic.app/"), "Unexpected macOS file")
             safe(f.filename, mac.read(f))
@@ -60,9 +72,15 @@ def verify_binaries(value):
     with zipfile.ZipFile(DEST / WINDOWS) as win:
         require(win.read("PhoneMic/VERSION").decode().strip() == value, "Windows version mismatch")
         require(win.read("PhoneMic/PhoneMic.exe")[:2] == b"MZ", "Missing Windows executable")
+        check_notices(win.read, "PhoneMic/", ["licenses/go-qrcode-MIT.txt", "licenses/x-sys-BSD.txt"])
+        for doc in ("README.txt", "使用说明.txt"):
+            require(win.read("PhoneMic/" + doc) == (ROOT / "windows" / doc).read_bytes(), "Missing Windows guide")
         for f in win.infolist():
             safe(f.filename, win.read(f))
     with tarfile.open(DEST / LINUX, "r:gz") as linux:
+        check_notices(lambda path: linux.extractfile(path).read(), "PhoneMic-Linux/", ["licenses/go-qrcode-MIT.txt"])
+        for doc in ("README.md", "使用说明.md"):
+            require(linux.extractfile("PhoneMic-Linux/" + doc).read() == (ROOT / "linux" / doc).read_bytes(), "Missing Linux guide")
         for f in linux:
             require(f.isfile() and f.name.startswith("PhoneMic-Linux/"), "Unexpected Linux file")
             safe(f.name, linux.extractfile(f).read())
@@ -84,7 +102,7 @@ def source_archive():
                     "Unexpected source archive member")
             safe(f.name, source.extractfile(f).read())
             names.add(f.name[9:])
-        require({"VERSION", "go.mod", "go.sum", "web/app.js", "web/output.js", "driver/upstream/LICENSE",
+        require({"LICENSE", "NOTICE.md", "docs/media/demo.mp4", "docs/media/preview.png", "VERSION", "go.mod", "go.sum", "web/app.js", "web/output.js", "driver/upstream/LICENSE",
                  "driver/upstream/BlackHole.c", "driver/hal.patch", "native/PhoneMic.swift", "linux/native/source.c",
                  "panel_windows.go", "internal/wave/winmm_windows.go", ".github/workflows/ci.yml"} <= names,
                 "Incomplete source archive")
@@ -94,6 +112,9 @@ def main(tag):
     value = version(tag)
     verify_binaries(value)
     source_archive()
+    demo = ROOT / "docs/media/demo.mp4"
+    require(not demo.is_symlink() and demo.read_bytes()[4:8] == b"ftyp", "Invalid demo")
+    shutil.copyfile(demo, DEST / DEMO)
     digest = "".join(f"{hashlib.sha256((DEST / file).read_bytes()).hexdigest()}  {file}\n" for file in ARTIFACTS)
     (DEST / "SHA256SUMS").write_text(digest, encoding="ascii")
     print(digest, end="")

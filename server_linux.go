@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net"
 	"os"
@@ -20,6 +21,15 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 )
+
+var chinese = func() bool {
+	for _, key := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
+		if lang := os.Getenv(key); lang != "" {
+			return strings.HasPrefix(strings.ToLower(lang), "zh")
+		}
+	}
+	return false
+}()
 
 //go:embed linux/desktop/remote.html
 var pageHTML string
@@ -215,7 +225,7 @@ func run(args []string) error {
 	}
 	v, err := request(action)
 	if err != nil {
-		return fmt.Errorf("Phone Mic 未运行，检查 systemctl --user status phone-mic.service (%w)", err)
+		return fmt.Errorf(ui("Phone Mic 未运行，检查 systemctl --user status phone-mic.service (%w)", "Phone Mic unavailable. Check systemctl --user status phone-mic.service (%w)"), err)
 	}
 	switch command {
 	case "json", "pair-json":
@@ -238,29 +248,25 @@ func run(args []string) error {
 		_, e = os.Stdout.Write(b)
 		return e
 	case "page":
-		t, e := template.New("pairing").Parse(pageHTML)
-		if e != nil {
-			return e
-		}
-		return t.Execute(os.Stdout, v)
+		return pairingPage(os.Stdout, v, chinese)
 	}
-	source := "输入空闲"
+	source := ui("输入空闲", "Input idle")
 	if v.Reading {
-		source = "应用正在收音"
+		source = ui("应用正在收音", "Input in use")
 	}
 	if !v.Driver {
-		source = "未连接 PipeWire"
+		source = ui("未连接 PipeWire", "PipeWire offline")
 	}
-	conn := "等待手机连接"
+	conn := ui("等待手机连接", "Waiting for phone")
 	if v.Active {
-		conn = "正在传音"
+		conn = ui("正在传音", "Streaming")
 	}
 	if v.Muted {
-		conn = "手机已静音"
+		conn = ui("手机已静音", "Phone muted")
 	}
-	fmt.Printf("Phone Mic · %s    %s\n%s · %s · 默认输入=%t\n", v.Name, v.Address, conn, source, v.Default)
+	fmt.Printf(ui("Phone Mic · %s    %s\n%s · %s · 默认输入=%t\n", "Phone Mic · %s    %s\n%s · %s · Default input=%t\n"), v.Name, v.Address, conn, source, v.Default)
 	if action == "status" {
-		fmt.Printf("接收 %d 帧 · 应用读取 %d 帧 · 驱动丢弃 %d 帧\n用 phone-mic pair 查看私密配对码和二维码。\n", v.Frames, v.Played, v.Dropped)
+		fmt.Printf(ui("接收 %d 帧 · 应用读取 %d 帧 · 驱动丢弃 %d 帧\n用 phone-mic pair 查看私密配对码和二维码。\n", "Frames received %d · read %d · discarded %d\nRun phone-mic pair for the private PIN and QR code.\n"), v.Frames, v.Played, v.Dropped)
 		return nil
 	}
 	q, err := qrcode.New(v.Link, qrcode.Medium)
@@ -268,9 +274,21 @@ func run(args []string) error {
 		return err
 	}
 	fmt.Println(q.ToSmallString(false))
-	fmt.Printf("配对码  %s  ·  仅限本人使用\n网站证书 SHA-256  %s\n本地根证书 SHA-256  %s\n", v.PIN, v.Leaf, v.Root)
+	fmt.Printf(ui("配对码  %s  ·  仅限本人使用\n网站证书 SHA-256  %s\n本地根证书 SHA-256  %s\n", "PIN  %s  ·  Keep private\nWebsite SHA-256  %s\nLocal root SHA-256  %s\n"), v.PIN, v.Leaf, v.Root)
 	return nil
 }
+
+func pairingPage(w io.Writer, v consoleView, chinese bool) error {
+	t, e := template.New("pairing").Parse(pageHTML)
+	if e != nil {
+		return e
+	}
+	return t.Execute(w, struct {
+		consoleView
+		Chinese bool
+	}{v, chinese})
+}
+
 func main() {
 	syscall.Umask(0077)
 	if err := run(os.Args[1:]); err != nil {

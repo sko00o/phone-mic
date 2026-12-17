@@ -2,6 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(cat VERSION)
+# v1.2.0 inherited upstream's build 596. Keep upgrades ordered while
+# showing the same marketing version as the receiver.
+IFS=. read -r major minor patch_version < VERSION
+driver_build="$((596 + 10#$major)).$minor.$patch_version"
 mkdir -p .cache/PhoneMic.iconset dist
 if [[ ! -f .cache/PhoneMic.icns || native/Icon.swift -nt .cache/PhoneMic.icns ]]; then
   xcrun swift native/Icon.swift .cache/PhoneMic.iconset
@@ -17,6 +21,7 @@ install -m 644 NOTICE.md "$contents/Resources/"
 sed -e 's/${EXECUTABLE_NAME}/PhoneMic/g' -e 's/$(PRODUCT_BUNDLE_IDENTIFIER)/local.phonemic.hal/g' \
     -e 's/${PRODUCT_NAME}/PhoneMic/g' -e "s/\$(MARKETING_VERSION)/$version/g" \
     -e 's/e395c745-4eea-4d94-bb92-46224221047c/8b798549-398b-4416-ae2f-97148958919e/g' driver/upstream/BlackHole.plist > "$contents/Info.plist"
+plutil -replace CFBundleVersion -string "$driver_build" "$contents/Info.plist"
 patch -s -o "$staging/PhoneMic.c" driver/upstream/BlackHole.c < driver/hal.patch
 clang -arch arm64 -arch x86_64 -mmacosx-version-min=14.0 -fblocks -O2 -bundle -include driver/config.h "$staging/PhoneMic.c" -framework CoreAudio -framework Accelerate -framework CoreFoundation -o "$contents/MacOS/PhoneMic"
 ./scripts/check-universal.sh "$contents/MacOS/PhoneMic"
@@ -31,5 +36,8 @@ mv "$staging/PhoneMic-Driver.pkg" dist/
 pkgutil --expand-full dist/PhoneMic-Driver.pkg "$staging/inspect"
 codesign --verify --strict "$staging/inspect/Payload/PhoneMic.driver"
 diff -qr "$driver" "$staging/inspect/Payload/PhoneMic.driver"
+installed_plist="$staging/inspect/Payload/PhoneMic.driver/Contents/Info.plist"
+[[ "$(plutil -extract CFBundleShortVersionString raw "$installed_plist")" == "$version" ]]
+[[ "$(plutil -extract CFBundleVersion raw "$installed_plist")" == "$driver_build" ]]
 clang tests/driver.c -o "$staging/check" -framework CoreAudio -framework CoreFoundation
 "$staging/check" "$staging/inspect/Payload/PhoneMic.driver/Contents/MacOS/PhoneMic"

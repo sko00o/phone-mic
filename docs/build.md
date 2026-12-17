@@ -24,7 +24,7 @@ queues. Windows race tests need a compatible MinGW-w64 C compiler.
 ## macOS and the browser
 
 Use Xcode Command Line Tools, Go and Node.js. These commands build the driver
-and app for Apple silicon and Intel.
+and app for Apple silicon and Intel. The macOS CI job executes the tests on an Intel runner.
 
 ```sh
 npm ci --prefix tests --ignore-scripts

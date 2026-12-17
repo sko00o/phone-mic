@@ -30,7 +30,7 @@ jobs:
             runner: windows-2025
             files: dist/PhoneMic-Windows-x86_64.zip
           - platform: macOS
-            runner: macos-26
+            runner: macos-26-intel
             files: |
               dist/PhoneMic-macOS-universal.zip
               dist/PhoneMic-Driver.pkg

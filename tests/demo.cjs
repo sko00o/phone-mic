@@ -5,6 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const file = process.env.TEST_PHONE_FILE;
+const chinese = process.argv.includes("--zh-CN");
+const posterOnly = process.argv.includes("--poster-only");
 const dir = path.dirname(file);
 const status = () => JSON.parse(fs.readFileSync(file));
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -45,7 +47,8 @@ async function demo() {
   try {
     const viewport = {width:1280,height:848};
     const ctx = await browser.newContext({
-      viewport, locale:"en-US", ignoreHTTPSErrors:true, recordVideo:{dir,size:viewport}
+      viewport, locale:chinese?"zh-CN":"en-US", ignoreHTTPSErrors:true,
+      recordVideo:posterOnly?undefined:{dir,size:viewport}
     });
     const page = await ctx.newPage();
     const opened = Date.now();
@@ -95,6 +98,31 @@ async function demo() {
       await page.click(finish?"#stop":"#mic");
       await page.locator("main").evaluate((el,key)=>el.removeAttribute(key),attr);
     }
+    async function poster() {
+      await tap();
+      await until(()=>status().Frames>125000 && status().Active);
+      await wait(1600);
+      if (chinese) {
+        await page.locator("aside small").evaluate(el=>{
+          el.textContent="macOS 接收端预览  ·  示例二维码与配对码  ·  合成测试音频";
+        });
+        await show("live","局域网传音","让手机变成无线麦克风","支持 macOS、Windows 和 Linux，手机扫码即用，无需安装 App。");
+      } else {
+        await show("live","LOCAL NETWORK","Your phone as a wireless mic","For macOS, Windows, and Linux. No mobile app required.");
+      }
+      await wait(180);
+      assert(!await page.evaluate(()=>document.body.innerText.includes("127.0.0.1")));
+      assert(await page.evaluate(()=>document.querySelector("aside p").getBoundingClientRect().bottom <
+        document.querySelector("aside img").getBoundingClientRect().top));
+      await page.screenshot({path:path.join(dir, chinese?"preview.zh-CN.png":"preview.png")});
+      await tap(true);
+      await until(()=>!status().Active);
+    }
+    if (posterOnly) {
+      await poster();
+      await ctx.close();
+      return;
+    }
     await show("idle","01   PAIR","Scan the QR code on your computer","Join the same network and verify the receiver’s certificate.");
     await wait(480);
     const start=Date.now();
@@ -123,15 +151,7 @@ async function demo() {
     await wait(2750);
     const end=Date.now();
     await wait(850);
-    await tap();
-    await until(()=>status().Frames>125000 && status().Active);
-    await wait(1600);
-    await show("live","LOCAL NETWORK","One phone, up to three computers","Use your browser as a microphone for Linux, Windows and macOS.");
-    await wait(180);
-    assert(!await page.evaluate(()=>document.body.innerText.includes("127.0.0.1")));
-    await page.screenshot({path:path.join(dir,"preview.png")});
-    await tap(true);
-    await until(()=>!status().Active);
+    await poster();
     const video=page.video();
     await ctx.close();
     await video.saveAs(path.join(dir,"movie.webm"));

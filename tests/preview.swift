@@ -36,7 +36,7 @@ import SwiftUI
         r.installed = true
         r.usage = 0
         try render(Panel(receiver:r), name:"idle")
-        r.current.Client = "Mobile browser"
+        r.current.Client = ui("手机浏览器", "Mobile browser")
         r.current.Active = true
         r.current.Routing = true
         r.current.Default = true

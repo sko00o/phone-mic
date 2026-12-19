@@ -4,10 +4,10 @@
 
 [![Build, test and release](https://github.com/sko00o/phone-mic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sko00o/phone-mic/actions/workflows/ci.yml) [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-27785f)](LICENSE)
 
-Use your phone as a wireless microphone for **one to three computers at once**.
-Install a receiver on each computer, scan a QR code and speak into Safari or
-Chrome. Your phone needs only a browser. Audio travels directly over your
-local network, with no account or cloud relay.
+Turn your phone into a **wireless microphone for macOS, Windows, and Linux**.
+Open Phone Mic on your computer, scan the QR code and use Safari or Chrome
+on your phone. Audio travels directly over your local network. No mobile app
+or account required.
 
 [![The macOS receiver and phone browser streaming a synthetic signal. The QR code and PIN are examples.](docs/media/preview.png)](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4)
 
@@ -51,11 +51,14 @@ Windows receiver has no Authenticode signature.
 
 ### Send to more computers
 
-Before streaming, open **Add another computer** on the phone. Enter the
-second receiver's private IPv4 address or full HTTPS URL and its own eight-digit
-PIN. Repeat for a third computer. Verify each certificate on the phone first.
-The default port is TCP 47831. A secondary receiver can disconnect without
-interrupting the others. Losing the primary ends the session.
+To send audio to another computer, verify its HTTPS certificate on your
+phone. Before streaming, open **Add another computer** and enter that
+receiver's private IPv4 address or HTTPS URL and its own eight-digit PIN.
+The default port is TCP 47831.
+
+The current limit is three computers, including the primary. Disconnecting
+a secondary receiver leaves the others running. Losing the primary ends
+the session.
 
 ### If the meter moves but your app is silent
 

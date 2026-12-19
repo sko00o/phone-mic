@@ -1,11 +1,14 @@
 ## Phone Mic 1.3
 
-Use your phone's browser as a microphone for up to three computers on one
-trusted network. This release adds English alongside Chinese in the phone
-page and desktop receivers, updates the mute and input indicators, and
-includes installation guides, source and license notices.
+Use your phone as a wireless microphone for macOS, Windows, and Linux.
+Scan the QR code to stream from your browser over the local network.
+No mobile app required.
 
-[Watch the demo](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-Demo.mp4) · [Setup](https://github.com/sko00o/phone-mic/blob/v1.3.0/README.md) · [中文说明](https://github.com/sko00o/phone-mic/blob/v1.3.0/README.zh-CN.md)
+This release adds English alongside Chinese in the phone page and desktop
+receivers, updates the mute and input indicators, and includes installation
+guides, source and license notices.
+
+[Watch the demo](https://github.com/sko00o/phone-mic/releases/download/v1.3.0/PhoneMic-Demo.mp4) · [Setup](https://github.com/sko00o/phone-mic/blob/main/README.md) · [中文说明](https://github.com/sko00o/phone-mic/blob/main/README.zh-CN.md)
 
 | Platform / 平台 | Download / 下载 | Recording input / 录音输入 |
 | --- | --- | --- |
@@ -20,6 +23,8 @@ includes installation guides, source and license notices.
 
 ### 中文
 
-手机无需安装 App。用 Safari 或 Chrome 扫码，核对接收端地址和证书后点击「开始传音」，允许麦克风并保持页面在前台。需要同时传给其他电脑时，先展开「添加其他电脑」，逐一输入地址和各自的配对码。
+把手机变成 macOS、Windows 和 Linux 电脑的无线麦克风。用 Safari 或 Chrome 扫码连接，在局域网内传音，手机无需安装 App。
+
+核对接收端地址和证书后，点击「开始传音」，允许麦克风并保持网页在前台。
 
 Linux 需 PipeWire 和 WirePlumber。Windows 程序未签名，需另装 VB-CABLE 并重启。Mac 压缩包已带驱动，安装驱动需要管理员验证，应用与驱动使用本地签名，未经 Apple 公证。请核对 SHA256SUMS，妥善保管配对信息。

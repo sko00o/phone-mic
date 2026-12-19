@@ -43,7 +43,8 @@ test runs three independent receivers, checks mute and resume across all three,
 revokes one and verifies the others still receive audio. The loopback harness
 opens the driver from the extracted package in a test process.
 
-To regenerate the screenshot and silent demo on macOS, install FFmpeg with
+To regenerate both screenshots without changing the video, run `./tests/demo.sh --poster-only` after building.
+To regenerate both screenshots and the silent demo on macOS, install FFmpeg with
 H.264 encoding support and run `./tests/demo.sh` after building. This optional
 step records the browser with a synthetic input and renders SwiftUI panels
 with inert fixture data. Check the result for layout and privacy before

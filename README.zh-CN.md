@@ -2,11 +2,11 @@
 
 [English](README.md) · [观看操作演示](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4) · [开源许可](LICENSE)
 
-把手机当作电脑的麦克风。手机在局域网内用浏览器采音，无需安装手机 App。一次采音可同时发送至 **1 到 3 台** Linux、Windows 或 Mac 电脑。
+把手机变成电脑的无线麦克风，支持 **macOS、Windows 和 Linux**。在电脑上打开 Phone Mic，用手机扫码，在 Safari 或 Chrome 中即可通过局域网传音。手机无需安装 App，也无需注册账号。
 
 [下载最新版本](https://github.com/sko00o/phone-mic/releases/latest) · [构建和测试](docs/development.md) · [GitHub Actions](https://github.com/sko00o/phone-mic/actions)
 
-[![Mac 接收窗口和手机网页，画面使用示例二维码、配对码与合成音频](docs/media/preview.png)](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4)
+[![Mac 接收窗口和手机网页，画面使用示例二维码、配对码与合成音频](docs/media/preview.zh-CN.png)](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4)
 
 ## 选择接收端
 
@@ -29,11 +29,16 @@
 
 ## 连接手机
 
-1. 手机和各台电脑接入同一可信局域网，确保设备之间可以直接访问。打开各台电脑上的 Phone Mic。
-2. 手机用相机扫描第一台电脑的二维码，用 Safari 或 Chrome 打开。也可以输入页面显示的 HTTPS 地址和 8 位配对码。
-3. 需要多端传音时，先确认手机浏览器信任每台电脑的 HTTPS 证书。回到主页面，展开「添加其他电脑」，输入第二台电脑的地址和它自己的配对码。可再添加一台。端口默认 47831，也可填写完整的 HTTPS 地址。所有接收端都需要支持多端传音的版本。
-4. 点击「开始传音」并允许浏览器访问手机麦克风。保持网页在前台。每台电脑的目标应用都需要获得其操作系统的麦克风权限。系统扬声器保持原样。
-5. 再次点击麦克风即可一起静音和恢复。点「移除」只断开选中的附加电脑。主连接断开或点击「结束传音」时，手机会停止向所有电脑发音。附加电脑意外断开不会影响其他连接。
+1. 手机和电脑接入同一可信局域网，打开电脑上的 Phone Mic。
+2. 手机扫码后用 Safari 或 Chrome 打开链接，也可以手动输入电脑显示的 HTTPS 地址和 8 位配对码。首次连接请先核对地址和证书。
+3. 点击「开始传音」，允许浏览器使用麦克风，保持网页在前台。在电脑的通话、录音或语音输入应用中允许麦克风权限，选择上表对应的输入设备。扬声器设置保持原样。
+4. 再次点击麦克风可静音或恢复。点「结束传音」即可停止。
+
+### 同时传音到其他电脑
+
+先在手机上核对其他电脑的 HTTPS 证书。开始传音前，在手机网页展开「添加其他电脑」，输入对应电脑的局域网 IPv4 地址或完整 HTTPS 地址，以及它自己的 8 位配对码。默认端口为 47831。
+
+当前最多同时连接三台电脑，包含主机。移除或断开附加电脑不会影响其他连接。主机断开或手机点击「结束传音」时，所有连接都会停止传音。
 
 ### 证书与配对
 

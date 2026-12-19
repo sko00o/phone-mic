@@ -8,6 +8,8 @@
 
 [![Mac 接收窗口和手机网页，画面使用示例二维码、配对码与合成音频](docs/media/preview.zh-CN.png)](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4)
 
+桌面预览 · [Windows](docs/media/windows.zh-CN.png) · [Linux](docs/media/linux.zh-CN.png) · [macOS 和手机](docs/media/preview.zh-CN.png)
+
 ## 选择接收端
 
 下载后可用 [SHA256SUMS](https://github.com/sko00o/phone-mic/releases/latest/download/SHA256SUMS) 核对文件。手机页面和电脑端会按设备语言显示中文或英文。
@@ -24,14 +26,14 @@
       ./desktop/install.sh
       systemctl --user enable phone-mic.service
 
-- **Windows**　安装官方 [VB-CABLE](https://vb-audio.com/Cable/) 并重启后，解压运行 PhoneMic.exe。程序只向标准虚拟音频线的 CABLE Input 写入声音。它不会选用默认扬声器。没有虚拟线时手机可以测音量。第三方驱动由厂商提供，Windows 接收程序未做 Authenticode 签名。
+- **Windows**　安装官方 [VB-CABLE](https://vb-audio.com/Cable/) 并重启后，解压运行 PhoneMic.exe。Phone Mic 将声音送入 CABLE Input，录音或通话应用的麦克风选 **CABLE Output**。安装驱动后，检查普通播放和通话输出是否仍是常用的扬声器或耳机。没有虚拟线时可以先测手机音量。第三方驱动由厂商提供，Windows 接收程序未做 Authenticode 签名。
 - **macOS**　解压后打开 Phone Mic，按窗口指引安装内置的 Core Audio 驱动。安装驱动需要管理员验证。应用和驱动使用本地签名，未经 Apple 公证。若系统未加载驱动，请先保存工作再重新启动。独立的 PhoneMic-Driver.pkg 与应用内的副本一致。
 
 ## 连接手机
 
 1. 手机和电脑接入同一可信局域网，打开电脑上的 Phone Mic。
 2. 手机扫码后用 Safari 或 Chrome 打开链接，也可以手动输入电脑显示的 HTTPS 地址和 8 位配对码。首次连接请先核对地址和证书。
-3. 点击「开始传音」，允许浏览器使用麦克风，保持网页在前台。在电脑的通话、录音或语音输入应用中允许麦克风权限，选择上表对应的输入设备。扬声器设置保持原样。
+3. 点击「开始传音」，允许浏览器使用麦克风，保持网页在前台。在电脑的通话、录音或语音输入应用中允许麦克风权限，选择上表对应的输入设备。播放设备选扬声器或耳机。
 4. 再次点击麦克风可静音或恢复。点「结束传音」即可停止。
 
 ### 同时传音到其他电脑

@@ -79,10 +79,24 @@ go test -count=1 -v ./...
 ./windows/build.ps1
 ```
 
-The native test creates a hidden Win32 window and exercises the system
-APIs. Audio queue tests use simulated devices. The CI runner does not
-install VB-CABLE. Check actual playback to CABLE Input and recording from
-CABLE Output on a machine with the vendor's driver.
+Tests create a hidden Win32 window to check pairing, scaling, mute,
+connection and driver states in both languages. CI uses simulated audio
+queues and does not install a driver.
+
+On a PC with standard VB-CABLE, close other apps using the cable first.
+This opt-in check sends two tones through a temporary local HTTPS receiver
+and reads them back from CABLE Output. It verifies the muted gap in memory
+and does not save any audio. The tones will be audible to other apps
+listening to this input.
+
+```powershell
+$env:PHONE_MIC_VB_CABLE_TEST = '1'
+try {
+    go test -count=1 -v -run '^TestWindowsCableLoopback$' .
+} finally {
+    Remove-Item Env:PHONE_MIC_VB_CABLE_TEST
+}
+```
 
 ## Releases
 

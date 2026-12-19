@@ -42,9 +42,8 @@ const (
 	wmPaint       = 15
 	wmDestroy     = 2
 	wmTimer       = 0x113
-	cbGetSel      = 0x147
-	cbSetSel      = 0x14e
-	cbAdd         = 0x143
+	wmDrawItem    = 0x2b
+	wmPrintClient = 0x318
 	idNet         = 10
 	idToggle      = 11
 	idRotate      = 12
@@ -78,13 +77,20 @@ type windowMessage struct {
 	Private        uint32
 }
 type winPanel struct {
-	hwnd, instance, normal, bold, title, net, toggle, rotate, cert, status, driver, link, pin, meter uintptr
-	ips                                                                                              []endpoint
-	srv                                                                                              *server
-	code                                                                                             [][]bool
-	dpi                                                                                              int
-	failed                                                                                           error
-	quiet                                                                                            bool
+	hwnd, instance                       uintptr
+	normal, bold, title, digits, small   uintptr
+	net, toggle, rotate, cert, cable     *winItem
+	status, driver, link, pin, meter, qr *winItem
+	routeTitle, routeHint                *winItem
+	views                                map[uintptr]*winItem
+	selected, bars                       int
+	peak                                 float64
+	ips                                  []endpoint
+	srv                                  *server
+	code                                 [][]bool
+	dpi                                  int
+	failed                               error
+	quiet                                bool
 }
 
 func wide(s string) *uint16 { v, _ := windows.UTF16PtrFromString(s); return v }
@@ -109,138 +115,173 @@ func show(h uintptr, path string) {
 	}
 }
 func (u *winPanel) px(v int) int { return (v*u.dpi + 48) / 96 }
-func (u *winPanel) font(height, weight int) uintptr {
-	h, _, _ := gdi.NewProc("CreateFontW").Call(uintptr(-u.px(height)), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(wide("Microsoft YaHei UI"))))
-	return h
-}
-func (u *winPanel) control(kind, txt string, id, style, x, y, w, h int, font uintptr) uintptr {
-	child, _, err := create.Call(0, uintptr(unsafe.Pointer(wide(kind))), uintptr(unsafe.Pointer(wide(txt))), uintptr(0x50000000|style), uintptr(u.px(x)), uintptr(u.px(y)), uintptr(u.px(w)), uintptr(u.px(h)), u.hwnd, uintptr(id), u.instance, 0)
-	if child == 0 {
-		u.failed = fmt.Errorf(ui("创建控件失败 %w", "Could not create control %w"), err)
-		return 0
-	}
-	sendMessage.Call(child, 0x30, font, 1)
-	return child
-}
 func (u *winPanel) controls() {
-	u.normal = u.font(15, 400)
-	u.bold = u.font(17, 600)
-	u.title = u.font(27, 700)
-	text := func(s string, x, y, w, h int, font uintptr) uintptr {
-		return u.control("STATIC", s, 0, 0, x, y, w, h, font)
+	u.views = make(map[uintptr]*winItem)
+	face := ui("Microsoft YaHei UI", "Segoe UI")
+	u.normal = u.font(face, 14, 400)
+	u.bold = u.font(face, 16, 600)
+	u.title = u.font("Segoe UI", 26, 700)
+	u.digits = u.font("Consolas", 20, 600)
+	u.small = u.font(face, 13, 400)
+
+	u.item(icon, 0, "", 28, 24, 34, 34, 0)
+	u.item(text, 0, "Phone Mic", 73, 21, 151, 40, u.title)
+	u.item(caption, 0, ui("虚拟麦克风", "Virtual microphone"), 226, 28, 225, 30, u.normal)
+	u.status = u.item(badge, 0, "", 492, 24, 176, 34, u.normal)
+
+	u.qr = u.item(matrix, 0, ui("手机配对二维码", "Pairing QR code"), 28, 84, 228, 228, 0)
+	u.item(pinCaption, 0, ui("配对码", "PIN"), 28, 322, 82, 30, u.normal)
+	u.pin = u.item(text, 0, "", 120, 322, 136, 30, u.digits)
+	step := func(n, title, body string, y int) (*winItem, *winItem) {
+		u.item(number, 0, n, 289, y, 28, 28, u.normal)
+		return u.item(text, 0, title, 329, y, 339, 26, u.bold),
+			u.item(description, 0, body, 329, y+29, 339, 42, u.normal)
 	}
-	button := func(s string, id, x, y, w int) uintptr {
-		return u.control("BUTTON", s, id, 0x10000, x, y, w, 37, u.normal)
-	}
-	text("Phone Mic", 24, 17, 260, 40, u.title)
-	text(ui("局域网", "LAN"), 300, 26, 68, 28, u.normal)
-	u.net = u.control("COMBOBOX", "", idNet, 0x10203, 370, 21, 296, 220, u.normal)
-	for _, ip := range u.ips {
-		name := ip.IP + "   " + ip.Interface
-		sendMessage.Call(u.net, cbAdd, 0, uintptr(unsafe.Pointer(wide(name))))
-	}
-	if len(u.ips) > 0 {
-		sendMessage.Call(u.net, cbSetSel, 0, 0)
-	}
-	text(ui("1   用手机扫描二维码", "1   Scan with your phone"), 300, 84, 355, 30, u.bold)
-	text(ui("手机与电脑连接同一局域网。在浏览器中允许麦克风，点击「开始传音」。", "Join the same LAN. Tap Start streaming and allow microphone access."), 300, 118, 355, 55, u.normal)
-	text(ui("2   选择录音设备", "2   Select your microphone"), 300, 183, 355, 30, u.bold)
-	text(ui("在通话或录音应用中选择 CABLE Output。请保留原有的扬声器设置。", "Choose CABLE Output in your app. Leave your speakers unchanged."), 300, 217, 355, 55, u.normal)
-	u.driver = text("", 300, 275, 360, 46, u.normal)
-	u.pin = text("", 28, 317, 259, 32, u.bold)
-	u.link = text("", 28, 355, 262, 42, u.normal)
-	u.status = text("", 300, 325, 365, 30, u.bold)
-	u.meter = text("", 300, 358, 369, 38, u.normal)
-	u.toggle = button(ui("开始接收", "Start"), idToggle, 24, 408, 119)
-	u.rotate = button(ui("断开并换码", "Reset PIN"), idRotate, 151, 408, 124)
-	u.cert = button(ui("证书说明", "Certificates"), idCertificate, 284, 408, 120)
-	button(ui("声音设置", "Sound"), idSound, 413, 408, 117)
-	button(ui("VB-CABLE 官网", "VB-CABLE"), idCable, 539, 408, 132)
+	step("1", ui("用手机相机扫码", "Scan with your phone"),
+		ui("连接同一局域网，用 Safari 或 Chrome 打开。", "Join the same network as this PC. Open the link in Safari or Chrome."), 83)
+	step("2", ui("点击「开始传音」", "Tap “Start streaming”"),
+		ui("允许网页访问麦克风，保持页面在前台。", "Allow microphone access and keep the page visible."), 159)
+	u.routeTitle, u.routeHint = step("3", "", "", 235)
+	u.rotate = u.item(button, idRotate, "", 289, 314, 147, 36, u.normal)
+	u.cert = u.item(button, idCertificate, ui("证书说明", "Certificates"), 446, 314, 104, 36, u.normal)
+	u.cable = u.item(button, idCable, ui("驱动官网", "VB-CABLE"), 560, 314, 108, 36, u.normal)
+
+	u.item(meterTitle, 0, ui("手机音量", "Phone level"), 46, 379, 114, 26, u.normal)
+	u.driver = u.item(route, 0, "", 161, 379, 364, 26, u.normal)
+	u.item(sound, idSound, ui("声音设置", "Sound settings"), 535, 377, 118, 30, u.normal)
+	u.meter = u.item(levels, 0, "", 46, 418, 604, 10, 0)
+	u.net = u.item(netButton, idNet, "", 28, 467, 230, 36, u.normal)
+	u.link = u.item(caption, 0, "", 276, 467, 255, 36, u.small)
+	u.toggle = u.item(button, idToggle, "", 538, 467, 130, 36, u.normal)
 }
-func (u *winPanel) draw() {
-	var data paintData
-	dc, _, _ := user.NewProc("BeginPaint").Call(u.hwnd, uintptr(unsafe.Pointer(&data)))
-	defer user.NewProc("EndPaint").Call(u.hwnd, uintptr(unsafe.Pointer(&data)))
-	white, _, _ := gdi.NewProc("GetStockObject").Call(0)
-	black, _, _ := gdi.NewProc("GetStockObject").Call(4)
-	square := func(x, y, w, h int, brush uintptr) {
-		area := rect{int32(x), int32(y), int32(x + w), int32(y + h)}
-		fill.Call(dc, uintptr(unsafe.Pointer(&area)), brush)
-	}
-	x, y, size := u.px(24), u.px(66), u.px(240)
-	square(x, y, size, size, white)
-	n := len(u.code)
-	if n == 0 {
-		return
-	}
-	cell := size / n
-	pad := (size - cell*n) / 2
-	for j, row := range u.code {
-		for i := 0; i < n; {
-			if !row[i] {
-				i++
-				continue
-			}
-			start := i
-			for i < n && row[i] {
-				i++
-			}
-			square(x+pad+start*cell, y+pad+j*cell, cell*(i-start), cell, black)
-		}
-	}
-}
+
 func (u *winPanel) refresh() {
-	active := u.srv != nil
-	activate(u.net, !active)
-	activate(u.cert, active)
-	activate(u.rotate, active)
+	on := u.srv != nil
+	activate(u.net.h, !on && len(u.ips) > 0)
+	activate(u.cert.h, on)
+	activate(u.rotate.h, on)
 	u.code = nil
-	if active {
-		s := u.srv.status()
-		if q, e := qrcode.New(s.URL, qrcode.Medium); e == nil {
+	var s stateView
+	if on {
+		s = u.srv.status()
+		if q, err := qrcode.New(s.URL, qrcode.Medium); err == nil {
 			u.code = q.Bitmap()
 		}
-		label(u.link, strings.SplitN(s.URL, "#", 2)[0])
-		label(u.pin, ui("配对码    ", "PIN    ")+s.PIN[:4]+"  "+s.PIN[4:])
-		label(u.toggle, ui("停止接收", "Stop"))
+		u.link.set(strings.SplitN(s.URL, "#", 2)[0])
+		u.pin.set(s.PIN[:4] + " " + s.PIN[4:])
+		u.toggle.set(ui("停止接收", "Stop receiving"))
 	} else {
-		label(u.toggle, ui("开始接收", "Start"))
-		label(u.pin, ui("接收已停止", "Stopped"))
-		label(u.link, ui("启动后生成新的配对码", "Start to get a new PIN"))
+		u.toggle.set(ui("开始接收", "Start receiving"))
+		u.pin.set("---- ----")
+		u.link.set(ui("开始接收后生成新的配对码", "Start to get a new PIN"))
 	}
-	u.tick()
-	user.NewProc("InvalidateRect").Call(u.hwnd, 0, 1)
+	u.updateNetwork()
+	u.qr.invalidate()
+	u.present(on, s)
 }
+
 func (u *winPanel) tick() {
-	if u.srv == nil {
-		label(u.driver, "")
-		label(u.status, ui("等待开始接收", "Ready to start"))
-		label(u.meter, "")
-		if len(u.ips) == 0 {
-			label(u.status, ui("连接 Wi-Fi 或网线后再点开始", "Connect to Wi-Fi or Ethernet"))
-		}
-		return
+	if u.srv != nil {
+		u.present(true, u.srv.status())
 	}
-	s := u.srv.status()
-	if s.Driver && s.AudioError == 0 {
-		label(u.driver, ui("已找到 VB-CABLE 虚拟音频线", "VB-CABLE ready"))
-	} else {
-		label(u.driver, ui("仅测音量。请检查 VB-CABLE，安装后重启电脑并重新连接。", "Meter only. Install VB-CABLE, restart and reconnect."))
-	}
+}
+
+// A working phone connection does not imply that Windows can record it.
+func (u *winPanel) present(on bool, s stateView) {
 	status := ui("等待手机连接", "Waiting for phone")
 	switch {
+	case !on:
+		status = ui("接收已停止", "Stopped")
+		if len(u.ips) == 0 {
+			u.link.set(ui("连接局域网后再开始接收", "Connect to a local network first"))
+		}
 	case s.Error != "":
-		status = ui("连接中断，请重新开始接收", "Offline. Restart the receiver.")
+		status = ui("接收中断", "Receiver offline")
 	case s.Muted:
 		status = ui("手机已静音", "Phone muted")
 	case s.Routing:
-		status = ui("正在向 CABLE Input 传音", "Streaming to CABLE Input")
+		status = ui("正在传音", "Streaming")
+	case s.Active && s.Frames > 0:
+		status = ui("已收到手机音频", "Receiving audio")
 	case s.Active:
-		status = ui("已收到手机信号", "Receiving audio")
+		status = ui("等待音频", "Waiting for audio")
 	}
-	label(u.status, status)
-	level := min(20, int(math.Sqrt(s.Level)*28))
-	label(u.meter, ui("输入音量   ", "Level   ")+strings.Repeat("▮", level)+strings.Repeat("·", 20-level))
+	u.status.warn(!on || s.Muted || s.Error != "")
+	u.status.set(status)
+	u.driver.warn(on && (!s.Driver || s.AudioError != 0 || s.Error != ""))
+	title := ui("选择 CABLE Output 作为输入", "Choose CABLE Output as input")
+	hint := ui("在录音或通话应用中选择它。扬声器保持原样。", "Select it in your calling or recording app. Keep your speakers unchanged.")
+	switch {
+	case !on:
+		u.driver.set(ui("未连接", "Offline"))
+	case s.Error != "":
+		u.driver.set(ui("请重新开始接收", "Restart the receiver"))
+	case !s.Driver:
+		title = ui("安装虚拟音频线 VB-CABLE", "Install VB-CABLE")
+		hint = ui("按官网说明重启后，在应用中选 CABLE Output。", "Install the driver and restart your PC. Then select CABLE Output in your app.")
+		u.driver.set(ui("仅测音量 · 未检测到 VB-CABLE", "Meter only · VB-CABLE not detected"))
+	case s.AudioError != 0:
+		u.driver.set(ui("仅测音量 · 请重新传音", "Meter only · Restart the stream"))
+	default:
+		u.driver.set(ui("VB-CABLE · 已就绪", "VB-CABLE · Ready"))
+	}
+	u.routeTitle.set(title)
+	u.routeHint.set(hint)
+	u.rotate.warn(s.Active)
+	u.cable.warn(on && !s.Driver)
+	if s.Active {
+		u.rotate.set(ui("断开并换码", "Disconnect & reset"))
+	} else {
+		u.rotate.set(ui("更换配对码", "Reset PIN"))
+	}
+
+	// Same -60 to 0 dB range as the Mac and Linux meters.
+	u.peak = max(u.peak*0.45, min(1.0, max(0, 1+math.Log10(max(1e-6, s.Level))/3)))
+	if !on || !s.Active || s.Muted || s.Error != "" {
+		u.peak = 0
+	}
+	u.bars = int(math.Round(u.peak * meterBars))
+	u.meter.set(fmt.Sprintf(ui("手机电平 %d%%", "Phone level %d%%"), u.bars*100/meterBars))
+}
+
+func (u *winPanel) updateNetwork() {
+	if len(u.ips) == 0 {
+		u.net.set(ui("未连接网络", "No network"))
+		return
+	}
+	ip := u.ips[u.selected]
+	name := ip.Interface + "  ·  " + ip.IP
+	if u.srv == nil {
+		name += "  ▾"
+	}
+	u.net.set(name)
+}
+
+// A native popup preserves keyboard navigation, including with long adapter names.
+func (u *winPanel) chooseNetwork() {
+	if u.srv != nil || len(u.ips) == 0 {
+		return
+	}
+	menu, _, _ := user.NewProc("CreatePopupMenu").Call()
+	if menu == 0 {
+		return
+	}
+	defer user.NewProc("DestroyMenu").Call(menu)
+	for i, ip := range u.ips {
+		name := strings.ReplaceAll(ip.Interface, "&", "&&") + "  ·  " + ip.IP
+		var flags uintptr
+		if i == u.selected {
+			flags = 8 // MF_CHECKED
+		}
+		user.NewProc("AppendMenuW").Call(menu, flags, uintptr(i+1), uintptr(unsafe.Pointer(wide(name))))
+	}
+	var r rect
+	user.NewProc("GetWindowRect").Call(u.net.h, uintptr(unsafe.Pointer(&r)))
+	id, _, _ := user.NewProc("TrackPopupMenu").Call(menu, 0x180, uintptr(r.Left), uintptr(r.Bottom), 0, u.hwnd, 0)
+	if id > 0 && id <= uintptr(len(u.ips)) {
+		u.selected = int(id) - 1
+		u.updateNetwork()
+	}
 }
 func (u *winPanel) stop() {
 	if u.srv != nil {
@@ -254,20 +295,16 @@ func (u *winPanel) start() error {
 	}
 	if len(u.ips) == 0 {
 		u.ips = addresses()
-		for _, ip := range u.ips {
-			sendMessage.Call(u.net, cbAdd, 0, uintptr(unsafe.Pointer(wide(ip.IP+"   "+ip.Interface))))
-		}
-		sendMessage.Call(u.net, cbSetSel, 0, 0)
+		u.selected = 0
 	}
-	i, _, _ := sendMessage.Call(u.net, cbGetSel, 0, 0)
-	if i >= uintptr(len(u.ips)) {
+	if u.selected >= len(u.ips) {
 		return errors.New(ui("请连接局域网后重试", "Connect to your local network and try again"))
 	}
 	dir := os.Getenv("LOCALAPPDATA")
 	if dir == "" || !filepath.IsAbs(dir) {
 		return errors.New(ui("无法定位当前用户目录", "Could not find your user folder"))
 	}
-	s, err := launch(filepath.Join(dir, "Phone Mic", "TLS"), u.ips[i].IP, false, speaker)
+	s, err := launch(filepath.Join(dir, "Phone Mic", "TLS"), u.ips[u.selected].IP, false, speaker)
 	if err != nil {
 		return err
 	}
@@ -276,6 +313,8 @@ func (u *winPanel) start() error {
 }
 func (u *winPanel) command(id uintptr) {
 	switch id {
+	case idNet:
+		u.chooseNetwork()
 	case idToggle:
 		if u.srv != nil {
 			u.stop()
@@ -307,8 +346,19 @@ func wndProc(h, msg, w, l uintptr) uintptr {
 	u := app
 	if u != nil && h == u.hwnd {
 		switch msg {
+		case wmDrawItem:
+			if v := u.views[w]; v != nil && l != 0 {
+				u.drawControl(v, l)
+				return 1
+			}
+		case wmPrintClient:
+			u.background(w)
+			return 0
 		case wmPaint:
-			u.draw()
+			var data paintData
+			dc, _, _ := user.NewProc("BeginPaint").Call(h, uintptr(unsafe.Pointer(&data)))
+			u.background(dc)
+			user.NewProc("EndPaint").Call(h, uintptr(unsafe.Pointer(&data)))
 			return 0
 		case wmTimer:
 			u.tick()
@@ -318,7 +368,7 @@ func wndProc(h, msg, w, l uintptr) uintptr {
 			return 0
 		case wmDestroy:
 			u.stop()
-			for _, f := range []uintptr{u.normal, u.bold, u.title} {
+			for _, f := range []uintptr{u.normal, u.bold, u.title, u.digits, u.small} {
 				if f != 0 {
 					gdi.NewProc("DeleteObject").Call(f)
 				}
@@ -338,13 +388,16 @@ func newWindow(ips []endpoint, quiet bool) (*winPanel, error) {
 	if dpi == 0 {
 		dpi = 96
 	}
+	return windowAtDPI(ips, quiet, int(dpi))
+}
+
+func windowAtDPI(ips []endpoint, quiet bool, dpi int) (*winPanel, error) {
 	module, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetModuleHandleW").Call(0)
-	u := &winPanel{instance: module, dpi: int(dpi), ips: ips, quiet: quiet}
+	u := &winPanel{instance: module, dpi: dpi, ips: ips, quiet: quiet}
 	app = u
 	name := wide("PhoneMicLANReceiver")
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
-	icon, _, _ := user.NewProc("LoadIconW").Call(0, 32512)
-	cls := windowClass{Proc: windows.NewCallback(wndProc), Instance: module, Cursor: cursor, Icon: icon, Name: name, Background: 16}
+	cls := windowClass{Proc: windows.NewCallback(wndProc), Instance: module, Cursor: cursor, Icon: receiverIcon, Name: name}
 	cls.Size = uint32(unsafe.Sizeof(cls))
 	if ok, _, err := user.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&cls))); ok == 0 && err != windows.ERROR_CLASS_ALREADY_EXISTS {
 		return nil, err
@@ -353,15 +406,21 @@ func newWindow(ips []endpoint, quiet bool) (*winPanel, error) {
 	var area rect
 	user.NewProc("SystemParametersInfoW").Call(48, 0, uintptr(unsafe.Pointer(&area)), 0)
 	const style = 0x02ca0000 // WS_CLIPCHILDREN | CAPTION | SYSMENU | MINIMIZEBOX
-	bounds := rect{Right: int32(u.px(696)), Bottom: int32(u.px(467))}
+	var bounds rect
 	user.NewProc("AdjustWindowRect").Call(uintptr(unsafe.Pointer(&bounds)), style, 0)
-	w, h := bounds.Right-bounds.Left, bounds.Bottom-bounds.Top
+	borderX, borderY := bounds.Right-bounds.Left, bounds.Bottom-bounds.Top
+	// Small screens with large scaling can otherwise lose the footer controls.
+	if area.Right > area.Left && area.Bottom > area.Top {
+		u.dpi = fitDPI(dpi, int(area.Right-area.Left-borderX), int(area.Bottom-area.Top-borderY))
+	}
+	w, h := int32(u.px(panelWidth))+borderX, int32(u.px(panelHeight))+borderY
 	x, y := area.Left+max(0, (area.Right-area.Left-w)/2), area.Top+max(0, (area.Bottom-area.Top-h)/2)
 	var err error
-	u.hwnd, _, err = create.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide(ui("Phone Mic  ·  手机麦克风", "Phone Mic  ·  Virtual microphone")))), style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, module, 0)
+	u.hwnd, _, err = create.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Phone Mic"))), style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, module, 0)
 	if u.hwnd == 0 {
 		return nil, err
 	}
+	u.darkCaption()
 	u.controls()
 	if u.failed != nil {
 		user.NewProc("DestroyWindow").Call(u.hwnd)
@@ -369,6 +428,11 @@ func newWindow(ips []endpoint, quiet bool) (*winPanel, error) {
 	}
 	return u, nil
 }
+
+func fitDPI(dpi, width, height int) int {
+	return max(72, min(dpi, width*96/panelWidth, height*96/panelHeight))
+}
+
 func main() {
 	runtime.LockOSThread()
 	u, err := newWindow(addresses(), false)

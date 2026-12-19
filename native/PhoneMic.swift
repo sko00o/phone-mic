@@ -121,9 +121,36 @@ func qrImage(_ value:String) -> NSImage? {
         if FileManager.default.fileExists(atPath:url.path){NSWorkspace.shared.activateFileViewerSelecting([url])}
     }
 }
-let mintInk=Color(red:0.54,green:0.97,blue:0.79)
-let dim=Color(red:0.67,green:0.77,blue:0.76)
+let mintInk=Color(red:0.57,green:0.965,blue:0.80)
+let dim=Color(red:0.686,green:0.784,blue:0.772)
 let amber=Color(red:1,green:0.82,blue:0.6)
+private let panelCard=Color(red:0.078,green:0.192,blue:0.212)
+
+private struct ReceiverHeader:View {
+    let title:String
+    let warning:Bool
+    var body:some View {
+        HStack(spacing:11) {
+            HStack(spacing:3) {
+                let heights:[CGFloat]=[9,20,32,20,9]
+                ForEach(heights.indices, id:\.self) { i in
+                    Capsule().fill(mintInk).frame(width:4,height:heights[i])
+                }
+            }.accessibilityHidden(true)
+            Text("Phone Mic").font(.system(size:26,weight:.semibold,design:.rounded))
+            Text(ui("虚拟麦克风", "Virtual microphone")).font(.system(size:13)).foregroundStyle(dim)
+            Spacer()
+            HStack(spacing:8) {
+                Circle().frame(width:8,height:8)
+                Text(title).font(.system(size:13,weight:.medium))
+            }
+            .foregroundStyle(warning ? amber : mintInk)
+            .padding(.vertical,8).padding(.horizontal,14)
+            .background((warning ? amber : mintInk).opacity(0.10),in:Capsule())
+        }
+    }
+}
+
 struct Step:View{
     let n:String
     let title:String
@@ -174,14 +201,7 @@ struct Panel:View{
         let s=r.current
         let up=r.isServing
         VStack(alignment:.leading,spacing:20){
-            HStack(spacing:11){
-                Image(systemName:"waveform").font(.system(size:26,weight:.medium)).foregroundStyle(mintInk)
-                Text("Phone Mic").font(.system(size:26,weight:.semibold,design:.rounded))
-                Text(ui("虚拟麦克风", "Virtual microphone")).font(.system(size:13)).foregroundStyle(dim)
-                Spacer()
-                Circle().fill(up && !r.stalled ? mintInk : amber).frame(width:8,height:8)
-                Text(r.status).font(.system(size:13,weight:.medium)).foregroundStyle(up && !r.stalled ? mintInk : amber)
-            }
+            ReceiverHeader(title:r.status,warning:!up || r.stalled || s.Muted || (s.Active && s.AudioError != 0))
             HStack(alignment:.center,spacing:30){
                 VStack(spacing:12){
                     ZStack{
@@ -246,7 +266,7 @@ struct Panel:View{
                     if s.Active{Button(ui("断开并换码", "Disconnect & reset"),action:r.rotate).foregroundStyle(amber)}
                     else if up{Button(ui("更换配对码", "Reset PIN"),action:r.rotate).buttonStyle(.link).foregroundStyle(mintInk)}
                 }
-            }.padding(16).background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:16))
+            }.padding(16).background(panelCard,in:RoundedRectangle(cornerRadius:16))
             HStack(spacing:12){
                 if !r.interfaces.isEmpty{
                     Picker(ui("网络", "Network"),selection:Binding(get:{r.address},set:{v in r.address=v;r.start()})){
@@ -262,7 +282,7 @@ struct Panel:View{
             }
         }.padding(.horizontal,28).padding(.top,25).padding(.bottom,26)
         .frame(width:656)
-        .background(LinearGradient(colors:[Color(red:0.07,green:0.19,blue:0.2),Color(red:0.04,green:0.10,blue:0.13)],startPoint:.topLeading,endPoint:.bottomTrailing).ignoresSafeArea())
+        .background(Color(red:0.043,green:0.125,blue:0.145).ignoresSafeArea())
         .preferredColorScheme(.dark)
         #if !GUIDE_TEST
         .onAppear{r.appear()}

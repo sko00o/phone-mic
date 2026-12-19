@@ -51,7 +51,16 @@
     go test -v ./...
     ./windows/build.ps1
 
-运行时仅调用系统 DLL，不打包第三方驱动。Windows 测试实际创建隐藏的 Win32 窗口，检查正常配对、换码、停止和 WinMM 系统接口，队列测试使用模拟音频端点。CI 不安装 VB-CABLE。
+运行时仅调用系统 DLL，不打包第三方驱动。Windows 测试实际创建隐藏的 Win32 窗口，检查正常配对、换码、停止、中英文状态、静音、缩放和 WinMM 系统接口。队列测试使用模拟音频端点。CI 不安装 VB-CABLE。
+
+安装标准 VB-CABLE 的电脑可单独执行以下测试。请先关闭正在使用虚拟线的应用，以免其他应用收到测试音。测试通过临时的本机 HTTPS 接收端发送两种频率的声音，读取 CABLE Output 并验证中间的静音间隔。音频仅在内存中处理。
+
+    $env:PHONE_MIC_VB_CABLE_TEST = '1'
+    try {
+        go test -count=1 -v -run '^TestWindowsCableLoopback$' .
+    } finally {
+        Remove-Item Env:PHONE_MIC_VB_CABLE_TEST
+    }
 
 ## 自动发布
 

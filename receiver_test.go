@@ -75,19 +75,17 @@ func TestLANAndTLS(t *testing.T) {
 		t.Fatal("identity permissions")
 	}
 }
-func TestServer(t *testing.T) {
-	fake := &fakeSink{}
-	s, err := launch(t.TempDir(), "127.0.0.1", true, fake)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.stop()
+
+// receiverClient posts to a loopback receiver using its own test certificate.
+func receiverClient(t *testing.T, s *server) func(path, key, org, seq string, data []byte, status int) map[string]any {
+	t.Helper()
 	root, _ := x509.ParseCertificate(s.cert.pair.Certificate[1])
 	roots := x509.NewCertPool()
 	roots.AddCert(root)
 	c := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}, ForceAttemptHTTP2: true}, Timeout: 3 * time.Second}
 	origin := "https://" + s.host
-	run := func(path, key, org, seq string, data []byte, status int) map[string]any {
+	t.Cleanup(c.CloseIdleConnections)
+	return func(path, key, org, seq string, data []byte, status int) map[string]any {
 		t.Helper()
 		req, _ := http.NewRequest("POST", origin+path, bytes.NewReader(data))
 		req.Header.Set("X-Phone-Key", key)
@@ -108,6 +106,17 @@ func TestServer(t *testing.T) {
 		}
 		return obj
 	}
+}
+
+func TestServer(t *testing.T) {
+	fake := &fakeSink{}
+	s, err := launch(t.TempDir(), "127.0.0.1", true, fake)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.stop()
+	origin := "https://" + s.host
+	run := receiverClient(t, s)
 	v := s.status()
 	run("/pair", v.PIN, "https://bad.example", "", nil, 403)
 	run("/pair", "unknown", origin, "", nil, 401)

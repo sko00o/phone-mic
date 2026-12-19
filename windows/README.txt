@@ -20,8 +20,10 @@ Phone Mic for Windows 10 and 11 • x64
    before streaming. Each certificate must be trusted by the phone. Tap Start
    streaming, allow the microphone, and keep the page visible. Tap again to mute.
 6. Select CABLE Output (VB-Audio Virtual Cable) as the recording device in the
-   call or recording app. Phone Mic sends audio to CABLE Input. Keep the
-   regular speakers as the playback device and leave device monitoring off.
+   browser, call or recording app. Phone Mic sends audio to CABLE Input.
+   Check both the default playback device and the default communications
+   device in Windows Sound settings. Select your speakers or headphones
+   for both to keep call audio out of the mic. Leave monitoring off.
    If the meter is moving but the app is silent, check its microphone
    permission. Both cable endpoints must be enabled and use the original names.
 7. Stop on the phone when finished. Reset PIN to revoke the pairing link or

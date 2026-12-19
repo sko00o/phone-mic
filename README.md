@@ -11,6 +11,8 @@ or account required.
 
 [![The macOS receiver and phone browser streaming a synthetic signal. The QR code and PIN are examples.](docs/media/preview.png)](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4)
 
+Desktop previews · [Windows](docs/media/windows.png) · [Linux](docs/media/linux.png) · [macOS and phone](docs/media/preview.png)
+
 ## Install a receiver
 
 | Download | What you need | Input to select in your app |
@@ -29,7 +31,9 @@ Windows receiver has no Authenticode signature.
   for a GTK panel or `~/.local/bin/phone-mic pair` on a headless server.
 - **[Windows](windows/README.txt)** — Install the standard VB-CABLE from the
   vendor, restart Windows, extract the zip and open `PhoneMic.exe`. Phone Mic
-  writes to CABLE Input. Your call or dictation app reads CABLE Output.
+  writes to CABLE Input. Your call or dictation app reads **CABLE Output**.
+  After installing the driver, check that Windows still uses your speakers
+  or headphones for both regular playback and communications.
 - **[macOS](docs/Mac.txt)** — Move Phone Mic to Applications, open it and choose
   **Install driver**. Approve the system installer as an administrator. The zip
   already includes `PhoneMic-Driver.pkg`. If needed, save your work and restart.
@@ -45,7 +49,7 @@ Windows receiver has no Authenticode signature.
    verify the certificate, and remove that trust when you finish using it.
 3. Tap **Start streaming** and allow the phone microphone. Keep the page in
    the foreground. In your meeting, recording or dictation app, allow
-   microphone access and choose the input in the table. Leave speakers unchanged.
+   microphone access and choose the input in the table. Use headphones or speakers for playback.
 4. Tap the microphone to mute or resume. **Stop streaming** ends all streams.
    Reset the PIN on the receiver if a pairing link or QR code was exposed.
 

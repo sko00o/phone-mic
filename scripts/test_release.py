@@ -32,6 +32,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(plist["CFBundleShortVersionString"], release)
         self.assertEqual(plist["CFBundleVersion"], release)
 
+    def test_site_and_signed_updates(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertEqual(ci.count("secrets.PHONE_MIC_UPDATE_SEED"), 1)
+        self.assertIn("environment: phone-mic-releases", ci)
+        self.assertIn("dist/PhoneMic-Update.json", ci)
+        self.assertIn("sha256sum PhoneMic-Update.json >> SHA256SUMS", ci)
+        self.assertIn("TestReleasePackage", ci)
+        site = (ROOT / "docs/index.html").read_text()
+        for name in [n for n in BINARIES if not n.endswith(".pkg")]+["SHA256SUMS", SOURCE]:
+            self.assertIn("https://github.com/sko00o/phone-mic/releases/latest/download/"+name, site)
+        for locale in ("", ".zh-CN"):
+            for os_name in ("mac", "windows", "linux"):
+                self.assertTrue((ROOT / "docs/media" / (os_name + locale + ".png")).is_file())
+        for filename in ("README.md", "README.zh-CN.md"):
+            doc = (ROOT / filename).read_text()
+            self.assertIn("https://sko00o.github.io/phone-mic/", doc)
+            self.assertIn("PHONE_MIC_NO_UPDATE_CHECK=1", doc)
+
     def test_distribution_must_include_license(self):
         root = Path(__file__).resolve().parents[1]
         check_notices(lambda name: (root / name).read_bytes(), "", ["licenses/x-sys-BSD.txt"])

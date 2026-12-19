@@ -75,7 +75,7 @@ func TestIsolatedPipeWire(t *testing.T) {
 	}
 	await(dev.isDefault)
 	state, err := request("status")
-	if err != nil || state.PIN != "" || state.Link != "" || state.QR != "" || !state.Driver {
+	if err != nil || state.PIN != "" || state.Link != "" || state.QR != "" || !state.Driver || state.Version != buildVersion {
 		t.Fatal("private control socket failure", err)
 	}
 	for _, args := range [][]string{{"-a", "python3", "tests/panel_test.py"}, {"-a", "python3", "tests/panel_test.py", "en"}, {"-a", "tests/launcher.sh"}} {
@@ -117,6 +117,9 @@ func TestIsolatedPipeWire(t *testing.T) {
 	h.Set("X-Sequence", "35")
 	if code, _ := s.accept("127.0.0.1", "/mute", h, nil); code != 204 {
 		t.Fatal(code)
+	}
+	if result, e := request("reserve-update"); e != nil || result.Reserved || !result.Active || !result.Muted {
+		t.Fatal("allowed update while phone was muted", e)
 	}
 	if err := rec.Wait(); err != nil {
 		t.Fatal(err)

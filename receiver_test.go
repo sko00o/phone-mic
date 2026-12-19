@@ -193,3 +193,38 @@ func TestBrowserEndpoint(t *testing.T) {
 	}
 	t.Fatal("browser test timed out")
 }
+
+func TestUpdateReservation(t *testing.T) {
+	s, err := launch(t.TempDir(), "127.0.0.1", false, &fakeSink{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.stop()
+	h := http.Header{"X-Phone-Key": {s.secret}}
+	send := func(path string, want int) any {
+		t.Helper()
+		code, data := s.accept("127.0.0.1", path, h, nil)
+		if code != want {
+			t.Fatalf("%s: got %d, want %d", path, code, want)
+		}
+		return data
+	}
+	h.Set("X-Phone-Key", send("/start", 200).(map[string]any)["session"].(string))
+	if s.reserveUpdate() {
+		t.Fatal("interrupted a stream")
+	}
+	send("/mute", 204)
+	if s.reserveUpdate() {
+		t.Fatal("interrupted a muted session")
+	}
+	send("/stop", 204)
+	if !s.reserveUpdate() || s.reserveUpdate() {
+		t.Fatal("reservation not exclusive")
+	}
+	h.Set("X-Phone-Key", s.secret)
+	send("/start", 409)
+	s.Lock()
+	s.updatingUntil = time.Now().Add(-time.Second)
+	s.Unlock()
+	send("/start", 200)
+}

@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=$(cat VERSION)
-# v1.2.0 inherited upstream's build 596. Keep upgrades ordered while
-# showing the same marketing version as the receiver.
-IFS=. read -r major minor patch_version < VERSION
+version=$(cat driver/VERSION)
+# v1.2.0 inherited upstream's build 596. Keep upgrades ordered independently
+# from changes to the receiver. Bump driver/VERSION when the HAL changes.
+IFS=. read -r major minor patch_version < driver/VERSION
 driver_build="$((596 + 10#$major)).$minor.$patch_version"
 mkdir -p .cache/PhoneMic.iconset dist
 if [[ ! -f .cache/PhoneMic.icns || native/Icon.swift -nt .cache/PhoneMic.icns ]]; then

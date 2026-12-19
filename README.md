@@ -1,6 +1,6 @@
 # Phone Mic
 
-[简体中文](README.zh-CN.md) · [Download](https://github.com/sko00o/phone-mic/releases/latest) · [Watch the demo](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4) · [Build and test](docs/build.md)
+[简体中文](README.zh-CN.md) · [Website](https://sko00o.github.io/phone-mic/?lang=en) · [Download](https://github.com/sko00o/phone-mic/releases/latest) · [Watch the demo](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4) · [Build and test](docs/build.md)
 
 [![Build, test and release](https://github.com/sko00o/phone-mic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sko00o/phone-mic/actions/workflows/ci.yml) [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-27785f)](LICENSE)
 
@@ -37,6 +37,21 @@ Windows receiver has no Authenticode signature.
 - **[macOS](docs/Mac.txt)** — Move Phone Mic to Applications, open it and choose
   **Install driver**. Approve the system installer as an administrator. The zip
   already includes `PhoneMic-Driver.pkg`. If needed, save your work and restart.
+
+## Get updates
+
+From v1.5, the receiver checks GitHub for stable releases at launch and every
+24 hours. Click **Update to …** when you’re ready. End any stream first,
+even if muted. The updater verifies the signed manifest and the download,
+keeps your certificates, settings and installed audio drivers, then removes
+the previous app files on success. If startup fails, it tries to restore the
+previous version. Scan the new QR code after restart.
+
+On a Linux server use `~/.local/bin/phone-mic check-update` and
+`~/.local/bin/phone-mic update`. For offline networks, start the receiver with
+`PHONE_MIC_NO_UPDATE_CHECK=1` to disable background checks. Only the updater
+contacts GitHub for these downloads. No audio, LAN address or pairing data
+is included in the request. [First upgrade and recovery](docs/updates.md)
 
 ## Make your first call
 

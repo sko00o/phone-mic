@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9f6">
+  <meta name="description" content="Phone Mic 把手机变成电脑的无线麦克风。手机浏览器扫码，通过局域网直连 macOS、Windows 和 Linux。Use your phone as a wireless microphone, no mobile app needed.">
+  <meta property="og:title" content="Phone Mic · Your phone as a wireless microphone">
+  <meta property="og:description" content="在手机浏览器里传音，电脑直接选麦克风。Open source for macOS, Windows and Linux.">
+  <meta property="og:url" content="https://sko00o.github.io/phone-mic/">
+  <meta property="og:image" content="https://sko00o.github.io/phone-mic/media/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="referrer" content="no-referrer">
+  <title>Phone Mic · 把手机变成电脑的麦克风</title>
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.6 11.3a7.4 7.4 0 0 0 14.8 0M12 19v3m-3 0h6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+  <symbol id="signal" viewBox="0 0 24 24"><path d="M2 12v2m5-8v12m5-16v20m5-15v10m5-7v4" stroke-width="3"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8a16 16 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0m-10 4a5 5 0 0 1 7 0M12 20h.01" stroke-width="2.6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="mac" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14.5" rx="2.4"/><path d="M12 17.5V21m-4 0h8"/></symbol>
+  <symbol id="win" viewBox="0 0 24 24"><path d="M2.5 3h8v8h-8zm11 0h8v8h-8zm-11 11h8v8h-8zm11 0h8v8h-8z" stroke="none" fill="currentColor"/></symbol>
+  <symbol id="linux" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+</svg>
+<header class="wrap">
+  <a class="brand" href="./"><img src="media/icon.png" alt="" width="43" height="43">Phone Mic</a>
+  <nav>
+    <a href="#setup" data-en="Download">下载</a>
+    <a href="#connect" data-en="Setup">使用指南</a>
+    <a href="#faq" data-en="FAQ">常见问题</a>
+  </nav>
+  <div class="tools">
+    <a id="language" lang="en" href="?lang=en" hreflang="en">English</a>
+    <a class="github" href="https://github.com/sko00o/phone-mic">GitHub <svg><use href="#out"/></svg></a>
+  </div>
+</header>
+<main>
+  <section class="hero wrap">
+    <div class="intro">
+      <p class="eyebrow"><i></i><span data-en="Free and open source">免费开源</span></p>
+      <h1><span data-en="Your phone,">把手机变成</span><br><span data-en="your new ">电脑的</span><em data-en="mic.">麦克风</em></h1>
+      <p class="lead" data-en="Scan a code and speak into your phone. Audio goes straight to your computer over the local network. No phone app or account required.">手机扫码，用浏览器把声音直接传给电脑。<br>同一局域网就能用，手机免装 App，无需注册。</p>
+      <div class="actions">
+        <a class="button" href="#setup"><svg><use href="#down"/></svg><span data-en="Get Phone Mic">下载电脑端</span></a>
+        <a class="demo-link" href="media/demo.mp4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M10 8l6 4-6 4Z" fill="currentColor" stroke-width="1.2"/></svg><span data-en="Watch demo">看演示</span><small>0:19</small></a>
+      </div>
+      <div class="platforms"><span><svg><use href="#mac"/></svg>macOS</span><span><svg><use href="#win"/></svg>Windows</span><span><svg><use href="#linux"/></svg>Linux</span></div>
+    </div>
+    <div class="scene" id="sample">
+      <div class="art">
+        <div class="field"></div>
+        <svg class="contours" viewBox="0 0 730 540" aria-hidden="true"></svg>
+        <div class="phone">
+          <div class="glass">
+            <div class="system" aria-hidden="true">9:41<b></b><svg><use href="#wifi"/></svg><i></i></div>
+            <div class="appbar"><svg><use href="#signal"/></svg> Phone Mic<span class="light"></span></div>
+            <strong class="on" data-en="Streaming">正在传音</strong>
+            <strong class="off" data-en="Muted">已静音</strong>
+            <button class="mute" type="button" aria-pressed="false" aria-label="演示静音效果">
+              <svg><use href="#mic"/></svg>
+            </button>
+            <span class="tap on" data-en="Tap to mute">点击静音</span>
+            <span class="tap off" data-en="Tap to unmute">点击恢复</span>
+            <div class="wave" aria-hidden="true"></div>
+            <div class="secure"><svg><use href="#lock"/></svg><span data-en="Local connection">局域网加密传输</span></div>
+          </div>
+        </div>
+        <div class="audio-card">
+          <div class="input"><div><svg><use href="#mic"/></svg></div>
+            <div><span data-en="Microphone">麦克风输入</span><b>Phone Mic</b></div>
+            <div class="check"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" stroke-width="3"/></svg></div>
+          </div>
+          <div class="meter" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p class="hint" data-en="Interactive demo · No microphone access">交互演示 · 不会调用麦克风</p>
+    </div>
+  </section>
+  <section id="setup" class="wrap block">
+    <div class="section-head">
+      <div><p class="eyebrow" data-en="Download">下载接收端</p><h2 data-en="Choose your computer">你用哪台电脑？</h2></div>
+      <div class="switch" role="group" aria-label="操作系统">
+        <button type="button" data-os="mac" aria-pressed="true"><svg><use href="#mac"/></svg>macOS</button>
+        <button type="button" data-os="windows" aria-pressed="false"><svg><use href="#win"/></svg>Windows</button>
+        <button type="button" data-os="linux" aria-pressed="false"><svg><use href="#linux"/></svg>Linux</button>
+      </div>
+    </div>
+    <div class="download">
+      <div class="preview">
+        <img id="screen" src="media/mac.zh-CN.png" width="1312" height="1088" alt="macOS 接收窗口示例" loading="lazy">
+        <span data-en="Preview only. Scan the code on your own computer.">界面示例，连接时请扫自己电脑上的二维码</span>
+      </div>
+      <div class="package">
+        <article id="mac-package">
+          <h3>macOS</h3>
+          <div class="spec">macOS 14+ &nbsp;·&nbsp; Apple silicon / Intel</div>
+          <p data-en="Move Phone Mic to a writable Applications folder. Open the app and approve the included audio driver on first use. Choose Phone Mic as the microphone.">把应用放进可写的「应用程序」目录，首次使用时按窗口提示安装内置驱动。通话或语音输入时，麦克风选 Phone Mic。</p>
+          <a class="button" href="https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-macOS-universal.zip"><svg><use href="#down"/></svg><span data-en="Download for Mac">下载 Mac 版</span><small>.zip</small></a>
+          <p class="note" data-en="Locally signed without Apple notarization. Installing the driver requires administrator approval.">应用和驱动为本地签名，未经 Apple 公证。安装驱动需要管理员验证。</p>
+          <a class="guide" href="https://github.com/sko00o/phone-mic/blob/main/使用说明.txt" data-path="docs/Mac.txt"><span data-en="Mac setup guide">Mac 安装说明</span><svg><use href="#out"/></svg></a>
+        </article>
+        <article id="windows-package">
+          <h3>Windows</h3>
+          <div class="spec">Windows 10 / 11 &nbsp;·&nbsp; x64</div>
+          <p><span data-en="Install ">先安装 </span><a href="https://vb-audio.com/Cable/">VB-CABLE</a><span data-en=" and follow its restart instructions. Extract the entire folder and open PhoneMic.exe. For your microphone, choose CABLE Output. Keep your speakers or headphones for playback."> 并按厂商提示重启。完整解压文件夹，打开 PhoneMic.exe。麦克风选 CABLE Output，播放设备保留耳机或扬声器。</span></p>
+          <a class="button" href="https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Windows-x86_64.zip"><svg><use href="#down"/></svg><span data-en="Download for Windows">下载 Windows 版</span><small>.zip</small></a>
+          <p class="note" data-en="The receiver has no Authenticode signature. The cable driver is a separate download from VB-Audio.">接收程序未做 Authenticode 签名。虚拟音频线由 VB-Audio 单独提供。</p>
+          <a class="guide" href="https://github.com/sko00o/phone-mic/blob/main/windows/使用说明.txt" data-path="windows/README.txt"><span data-en="Windows setup guide">Windows 安装说明</span><svg><use href="#out"/></svg></a>
+        </article>
+        <article id="linux-package">
+          <h3>Linux</h3>
+          <div class="spec">Ubuntu 24.04 &nbsp;·&nbsp; x86_64 &nbsp;·&nbsp; PipeWire</div>
+          <p data-en="Use your regular account in a PipeWire and WirePlumber session. Follow the guide to install the user service, then choose Phone Mic as your input. The GTK panel is optional.">在运行 PipeWire 和 WirePlumber 的普通用户会话内，按说明安装接收服务。录音输入选 Phone Mic。可选装 GTK 窗口，也能在无桌面的服务器上使用。</p>
+          <a class="button" href="https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Linux-x86_64.tar.gz"><svg><use href="#down"/></svg><span data-en="Download for Linux">下载 Linux 版</span><small>.tar.gz</small></a>
+          <p class="note" data-en="The installer targets a single user. Use an assigned LAN IPv4 address and run without sudo.">安装时使用本机已分配的局域网 IPv4 地址。用户级安装，无需 sudo。</p>
+          <a class="guide" href="https://github.com/sko00o/phone-mic/blob/main/linux/使用说明.md" data-path="linux/README.md"><span data-en="Linux setup guide">Linux 安装说明</span><svg><use href="#out"/></svg></a>
+        </article>
+      </div>
+    </div>
+    <div class="links">
+      <a href="https://github.com/sko00o/phone-mic/releases/latest" data-en="Release notes">最新发布说明</a>
+      <a href="https://github.com/sko00o/phone-mic/releases/latest/download/SHA256SUMS" data-en="Verify download · SHA256SUMS">校验文件 · SHA256SUMS</a>
+      <a href="https://github.com/sko00o/phone-mic/blob/main/docs/updates.md" data-en="Upgrading from 1.4 or earlier">从 1.4 或更早版本升级</a>
+    </div>
+  </section>
+  <section class="steps" id="connect">
+    <div class="wrap">
+      <p class="eyebrow" data-en="Setup">连接手机</p>
+      <h2 data-en="From scan to sound">三步接通手机麦克风</h2>
+      <ol>
+        <li><i>01</i>
+          <h3 data-en="Scan your screen">扫电脑上的码</h3>
+          <p data-en="Connect both devices to the same trusted network. Scan the receiver’s QR code with your phone and open it in Safari or Chrome. Check the address and certificate before trusting it.">手机和电脑接入同一可信局域网。用手机扫描接收窗口的二维码，在 Safari 或 Chrome 中打开。首次连接请核对网址和证书指纹。</p>
+        </li>
+        <li><i>02</i>
+          <h3 data-en="Start streaming">点「开始传音」</h3>
+          <p data-en="Allow microphone access in the phone browser. Keep the page in front and speak. Tap the mic to mute or resume.">允许手机浏览器使用麦克风，保持网页在前台。说句话，看电脑端的音量条是否跳动。点一下麦克风就能静音或恢复。</p>
+        </li>
+        <li><i>03</i>
+          <h3 data-en="Select the input">选对麦克风</h3>
+          <p data-en="Allow microphone access in your desktop app. Select Phone Mic on Mac or Linux, or CABLE Output on Windows. Leave playback on your headphones or speakers.">在电脑的通话、录音或语音输入应用里允许使用麦克风。Mac 和 Linux 选 Phone Mic，Windows 选 CABLE Output。扬声器保持原样。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+  <section id="faq" class="wrap block faq">
+    <div><p class="eyebrow" data-en="Support">使用帮助</p><h2 data-en="Questions?">常见问题</h2>
+      <a class="guide" href="https://github.com/sko00o/phone-mic/blob/main/README.zh-CN.md" data-path="README.md"><span data-en="Read the full guide">查看完整指南</span><svg><use href="#out"/></svg></a>
+    </div>
+    <div class="questions">
+      <details><summary data-en="What if my phone shows a certificate warning?">手机提示证书不受信任，怎么办？</summary>
+        <p data-en="Pause and check that this is your own receiver. Compare the exact address and SHA-256 fingerprints with the computer. Follow the platform guide if you choose to trust the local certificate. Transfer only the public .cer file. Never share your pairing code or private key.">先停下来，确认是自己的接收端。对照电脑显示的网址和 SHA-256 指纹，核对无误再决定是否按安装说明信任本地证书。只传递公开的 .cer 文件，不要分享配对码和私钥。结束使用后可以移除信任。</p>
+      </details>
+      <details><summary data-en="Why does the meter move but my app gets no sound?">电脑音量条在动，为什么应用没声音？</summary>
+        <p data-en="Check the receiver for “Meter only”. The computer needs the Mac driver, Windows VB-CABLE or a Linux PipeWire session. End and restart streaming after setup. Allow microphone access for the desktop app and, if relevant, the browser and website.">看接收端是否显示「仅测音量」。请先确认 Mac 驱动、Windows 虚拟音频线或 Linux 的 PipeWire 已就绪，再结束并重新开始传音。电脑应用需要麦克风权限，网页语音输入还需要浏览器和网站授权。</p>
+      </details>
+      <details><summary data-en="Does the audio leave my network?">声音会传到云端吗？</summary>
+        <p data-en="Phone Mic sends audio directly to the chosen computer over local HTTPS and keeps audio buffers in memory. The receiver checks GitHub for updates without sending audio or pairing details. Your call or dictation app handles audio according to its own settings.">Phone Mic 通过局域网 HTTPS 直传到你选的电脑，不保存录音文件。接收端检查 GitHub 更新时不会携带音频和配对信息。通话和语音输入应用如何处理声音，取决于各自的设置。</p>
+      </details>
+      <details><summary data-en="How do I install updates?">以后怎么更新？</summary>
+        <p data-en="From 1.5 onward, the receiver checks for stable GitHub releases on launch and every 24 hours. End the stream and click Update. After verification and successful installation it removes the old app files and keeps your certificates and drivers. Scan again after restart. On a Linux server run ~/.local/bin/phone-mic update.">从 1.5 起，接收端在启动时和每隔 24 小时检查 GitHub 正式版。结束传音，点「更新至 …」。校验和更新成功后清理旧程序，保留证书与驱动。重开后请重新扫码。Linux 服务器可运行 ~/.local/bin/phone-mic update。</p>
+      </details>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="media/icon.png" width="36" height="36" alt="">Phone Mic</a>
+    <a href="https://github.com/sko00o/phone-mic/blob/main/LICENSE">GPL-3.0</a>
+    <a href="https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Source.tar.gz" data-en="Source code">源码</a>
+    <a href="https://github.com/sko00o/phone-mic">GitHub <svg><use href="#out"/></svg></a>
+  </div>
+</footer>
+<dialog id="demo" aria-labelledby="video-title">
+  <form method="dialog">
+    <b id="video-title" data-en="Phone Mic · Silent demo">Phone Mic · 无声操作演示</b>
+    <button aria-label="关闭" type="submit">×</button>
+  </form>
+  <video controls playsinline muted preload="none" poster="media/preview.zh-CN.png" src="media/demo.mp4"></video>
+  <p data-en="The QR code and PIN are examples. The meter uses a synthetic signal.">演示使用示例二维码、配对码和合成音频。请扫描自己电脑上的二维码。</p>
+</dialog>
+</body>
+</html>

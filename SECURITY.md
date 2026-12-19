@@ -29,3 +29,14 @@ with access to the selected microphone may also hear the stream.
 
 Security fixes target the latest stable release. See [Releases](https://github.com/sko00o/phone-mic/releases)
 for matching source, binary downloads and file checksums.
+
+## Desktop updates
+
+The receiver checks a fixed HTTPS URL on GitHub Releases. GitHub sees normal
+request metadata. The request contains no pairing secrets or audio. Starting
+with 1.5.0, a public key embedded in the app verifies an Ed25519 signature over
+the release version, repository and the size and SHA-256 of each desktop
+archive. The app accepts only newer, stable versions. Installation requires
+local user action and runs as that user. This signature does not provide
+Apple notarization or Windows Authenticode. Verify the initial download
+independently. See [update and recovery instructions](docs/updates.md).

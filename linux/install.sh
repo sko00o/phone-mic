@@ -49,13 +49,13 @@ fi
 for program in dist/phone-mic native/phone-mic-source; do
   [[ -x "$program" ]] || { echo "Missing executable $program" >&2; exit 1; }
 done
-for doc in LICENSE NOTICE.md licenses/{Go-BSD,go-qrcode-MIT}.txt; do
+for doc in VERSION LICENSE NOTICE.md licenses/{Go-BSD,go-qrcode-MIT}.txt; do
   [[ -s "$doc" ]] || { echo "Missing notice $doc" >&2; exit 1; }
 done
 mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$(dirname "$unit")"
 mkdir -m 700 "$dest"
 install -m 700 dist/phone-mic native/phone-mic-source "$dest/"
-install -m 600 LICENSE NOTICE.md "$dest/"
+install -m 600 LICENSE NOTICE.md VERSION "$dest/"
 mkdir -m 700 "$dest/licenses"
 install -m 600 licenses/{Go-BSD,go-qrcode-MIT}.txt "$dest/licenses/"
 ln -s "$dest/phone-mic" "$launcher"

@@ -20,6 +20,7 @@
     tests/node_modules/.bin/playwright install chromium webkit
     ./build.sh
     ./tests/guide.sh
+    node tests/site.cjs
     ./tests/mobile.sh
     TEST_MULTI=1 go test -race -v -count=1 -run '^TestBrowserOutputs$' -timeout 120s .
     ./tests/loop.sh
@@ -77,3 +78,11 @@
 ## 真机验收
 
 使用同一局域网中的手机，分别验证电脑上选中的录音设备、实际通话应用的电平、静音和退出。三台同时接收时，撤销附加电脑的配对后，其他两台应继续收音。模拟音源、Wine 和 CI 的无硬件测试不能覆盖真实手机证书信任、驱动加载和目标应用的权限。
+
+## 更新签名和网站
+
+流水线用各平台的真实安装包验证解压与版本。发布任务先构建签名工具，只有签名步骤读取 `phone-mic-releases` 环境的 `PHONE_MIC_UPDATE_SEED`。该环境限制为版本标签。密钥是标准 Base64 编码的 32 字节 Ed25519 种子。签名工具会核对内置公钥、签署版本清单并自验，密钥缺失或不匹配就停止发布。签名清单也会列入 SHA256SUMS。
+
+不要把私钥写到项目、日志或发布文件里。计划换钥时，先修改发布工具和验签逻辑，用原密钥签发信任下一把公钥的过渡版本，再调整发布环境。旧密钥丢失或泄露时暂停自动发布，通过独立核验的手动升级分发新公钥。派生项目需要自己的发布地址、密钥和任务条件。
+
+只有 Mac 驱动实际变化时才更新 `driver/VERSION`。应用内升级不会安装系统驱动。网站使用 main 分支的 docs 目录。装好测试浏览器后用 `node tests/site.cjs` 验证两种语言、演示和各平台的下载。

@@ -12,6 +12,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 	"golang.org/x/sys/windows"
+	"local/phonemic/internal/update"
 	"local/phonemic/internal/wave"
 )
 
@@ -50,6 +51,7 @@ const (
 	idCertificate = 13
 	idSound       = 14
 	idCable       = 15
+	idUpdate      = 16
 )
 
 type windowClass struct {
@@ -77,20 +79,20 @@ type windowMessage struct {
 	Private        uint32
 }
 type winPanel struct {
-	hwnd, instance                       uintptr
-	normal, bold, title, digits, small   uintptr
-	net, toggle, rotate, cert, cable     *winItem
-	status, driver, link, pin, meter, qr *winItem
-	routeTitle, routeHint                *winItem
-	views                                map[uintptr]*winItem
-	selected, bars                       int
-	peak                                 float64
-	ips                                  []endpoint
-	srv                                  *server
-	code                                 [][]bool
-	dpi                                  int
-	failed                               error
-	quiet                                bool
+	hwnd, instance                            uintptr
+	normal, bold, title, digits, small        uintptr
+	net, toggle, rotate, cert, cable, upgrade *winItem
+	status, driver, link, pin, meter, qr      *winItem
+	routeTitle, routeHint                     *winItem
+	views                                     map[uintptr]*winItem
+	selected, bars                            int
+	peak                                      float64
+	ips                                       []endpoint
+	srv                                       *server
+	code                                      [][]bool
+	dpi                                       int
+	failed                                    error
+	quiet                                     bool
 }
 
 func wide(s string) *uint16 { v, _ := windows.UTF16PtrFromString(s); return v }
@@ -126,7 +128,8 @@ func (u *winPanel) controls() {
 
 	u.item(icon, 0, "", 28, 24, 34, 34, 0)
 	u.item(text, 0, "Phone Mic", 73, 21, 151, 40, u.title)
-	u.item(caption, 0, ui("虚拟麦克风", "Virtual microphone"), 226, 28, 225, 30, u.normal)
+	u.item(caption, 0, "v"+buildVersion, 226, 28, 82, 30, u.normal)
+	u.upgrade = u.item(button, idUpdate, ui("检查更新", "Check updates"), 319, 24, 157, 34, u.small)
 	u.status = u.item(badge, 0, "", 492, 24, 176, 34, u.normal)
 
 	u.qr = u.item(matrix, 0, ui("手机配对二维码", "Pairing QR code"), 28, 84, 228, 228, 0)
@@ -181,6 +184,22 @@ func (u *winPanel) refresh() {
 }
 
 func (u *winPanel) tick() {
+	if !u.quiet {
+		if finishDesktop(u.srv) {
+			u.srv = nil
+			_ = u.start()
+			u.refresh()
+		}
+		active := u.srv != nil && u.srv.status().Active
+		info := updateLabel(upgrades.State(), chinese, active)
+		if info.Done {
+			user.NewProc("DestroyWindow").Call(u.hwnd)
+			return
+		}
+		u.upgrade.set(info.Text)
+		u.upgrade.warn(info.Offer)
+		activate(u.upgrade.h, !info.Disabled)
+	}
 	if u.srv != nil {
 		u.present(true, u.srv.status())
 	}
@@ -313,6 +332,11 @@ func (u *winPanel) start() error {
 }
 func (u *winPanel) command(id uintptr) {
 	switch id {
+	case idUpdate:
+		if !u.quiet {
+			clickUpdate(u.srv)
+			u.tick()
+		}
 	case idNet:
 		u.chooseNetwork()
 	case idToggle:
@@ -367,6 +391,9 @@ func wndProc(h, msg, w, l uintptr) uintptr {
 			u.command(w & 0xffff)
 			return 0
 		case wmDestroy:
+			if !u.quiet {
+				stopDesktopUpdates()
+			}
 			u.stop()
 			for _, f := range []uintptr{u.normal, u.bold, u.title, u.digits, u.small} {
 				if f != 0 {
@@ -440,11 +467,14 @@ func main() {
 		message(0, err.Error(), 16)
 		return
 	}
-	if len(u.ips) > 0 {
+	stopped := update.ResumeStopped()
+	if len(u.ips) > 0 && !stopped {
 		err = u.start()
 	}
 	u.refresh()
 	user.NewProc("ShowWindow").Call(u.hwnd, 5)
+	update.Ready(buildVersion, err == nil)
+	watchDesktop()
 	if err != nil {
 		message(u.hwnd, err.Error(), 16)
 	}

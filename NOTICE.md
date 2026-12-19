@@ -21,7 +21,7 @@ below retain their own copyright notices and licensing terms.
 | [BlackHole v0.7.2](https://github.com/ExistentialAudio/BlackHole/tree/561d934c77a1fa64987e01ccabe890fed30e181f) by Existential Audio Inc. | Source for the macOS HAL driver | [Upstream GPL v3 notice](driver/upstream/LICENSE) |
 | [Go](https://go.dev/) runtime and standard library | All receivers | [BSD 3-Clause](licenses/Go-BSD.txt) |
 | [go-qrcode](https://github.com/skip2/go-qrcode/tree/da1b6568686e) by Tom Harwood | Windows and Linux QR generation | [MIT](licenses/go-qrcode-MIT.txt) |
-| [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | [BSD 3-Clause](licenses/x-sys-BSD.txt) |
+| [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | macOS and Windows system calls | [BSD 3-Clause](licenses/x-sys-BSD.txt) |
 
 Phone Mic builds its own macOS driver from source. The upstream C and plist
 files are preserved in driver/upstream. The changes in driver/config.h,

@@ -58,7 +58,7 @@ def verify_binaries(value):
     # Apple's ditto emits UTF-8 filenames without setting the ZIP UTF-8 flag.
     with zipfile.ZipFile(DEST / MAC, metadata_encoding="utf-8") as mac:
         prefix = "Phone Mic.app/Contents/"
-        check_notices(mac.read, prefix + "Resources/", [])
+        check_notices(mac.read, prefix + "Resources/", ["licenses/x-sys-BSD.txt"])
         for doc in ("Mac.txt", "使用说明.txt"):
             require(mac.read(prefix + "Resources/" + doc) == (ROOT / ("docs/Mac.txt" if doc == "Mac.txt" else doc)).read_bytes(), "Missing Mac guide")
         for f in mac.infolist():
@@ -104,7 +104,8 @@ def source_archive():
             names.add(f.name[9:])
         require({"LICENSE", "NOTICE.md", "docs/media/demo.mp4", "docs/media/preview.png", "VERSION", "go.mod", "go.sum", "web/app.js", "web/output.js", "driver/upstream/LICENSE",
                  "driver/upstream/BlackHole.c", "driver/hal.patch", "native/PhoneMic.swift", "linux/native/source.c",
-                 "panel_windows.go", "internal/wave/winmm_windows.go", ".github/workflows/ci.yml"} <= names,
+                 "internal/update/release.pub", "internal/update/feed.go", "cmd/sign-update/main.go", "driver/VERSION",
+                 "docs/index.html", "docs/site.css", "docs/site.js", "panel_windows.go", "internal/wave/winmm_windows.go", ".github/workflows/ci.yml"} <= names,
                 "Incomplete source archive")
 
 

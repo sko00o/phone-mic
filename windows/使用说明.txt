@@ -11,3 +11,6 @@ Phone Mic for Windows · 64 位 Windows 10 / 11
 没有识别到虚拟音频线时，只能在窗口中检查手机信号。请检查官方标准 VB-CABLE 的 CABLE Input、CABLE Output 是否启用并保持原名，安装后请重启并重新连接。接收程序使用 WinMM 输出 48 kHz、双声道 16 位 PCM。其他虚拟音频线或重命名后的端点无法自动匹配。
 
 卸载时关闭程序，删除解压目录。若不再使用，请先移除手机上的证书信任，再清理 %LOCALAPPDATA%\Phone Mic\TLS。独立安装的 VB-CABLE 由其官方安装程序管理。
+
+更新 Phone Mic
+请把完整的 PhoneMic 文件夹放在本机可写目录，保留 VERSION。启动时和每隔 24 小时会检查 GitHub 正式版。结束传音后点「更新至 …」。程序会校验发布签名和文件，重新打开后等几秒清理旧版，再扫码。证书、快捷方式和 VB-CABLE 保留不变。启动失败会尝试回退。设置 PHONE_MIC_NO_UPDATE_CHECK=1 后启动可关闭后台检查。

@@ -39,3 +39,7 @@ Phone Mic   |   macOS 独立虚拟麦克风
 
 卸载
 先停止接收，退出应用。若装过驱动，在访达「前往文件夹」里打开 /Library/Audio/Plug-Ins/HAL/，只把 PhoneMic.driver 移到废纸篓，按系统提示验证，保存工作后重启。将用户「应用程序」中的 Phone Mic.app 移到废纸篓。需要清理证书时，先在手机移除本次证书，再移除 ~/Library/Application Support/PhoneMic/。
+
+更新 Phone Mic
+• 将应用放在自己可写的本机目录，如 ~/Applications。启动时和每隔 24 小时会从 GitHub 检查正式版。结束传音后，点窗口上方的「更新至 …」，等待重新打开后再扫码。
+• 程序会验证清单签名和安装包，保留本地证书、设置和原有驱动，成功后清理旧版。新版启动失败时会尝试回退。设置 PHONE_MIC_NO_UPDATE_CHECK=1 后启动可关闭后台检查。

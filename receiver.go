@@ -92,6 +92,7 @@ type server struct {
 	cert                     certInfo
 	audio                    sink
 	auto, closed             bool
+	updatingUntil            time.Time
 	secret, pin              string
 	bad                      int
 	nextAttempt              time.Time
@@ -166,6 +167,18 @@ func (s *server) end() {
 	s.muted = false
 	s.routeCode = 0
 	s.pending = nil
+}
+
+// An in-progress connection and the short installation handoff are mutually
+// exclusive. If the updating client disappears, the reservation expires.
+func (s *server) reserveUpdate() bool {
+	s.Lock()
+	defer s.Unlock()
+	if s.session != "" || s.closed || time.Now().Before(s.updatingUntil) {
+		return false
+	}
+	s.updatingUntil = time.Now().Add(45 * time.Second)
+	return true
 }
 func (s *server) stop() {
 	s.Lock()
@@ -297,7 +310,7 @@ func (s *server) accept(ip, path string, h http.Header, b []byte) (int, any) {
 		if path == "/pair" {
 			return 200, map[string]any{"key": s.secret, "driver": s.audio.available(), "busy": s.session != "", "platform": runtime.GOOS}
 		}
-		if s.session != "" {
+		if s.session != "" || now.Before(s.updatingUntil) {
 			return 409, nil
 		}
 		s.session = randomKey()

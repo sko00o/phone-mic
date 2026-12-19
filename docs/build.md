@@ -31,6 +31,7 @@ npm ci --prefix tests --ignore-scripts
 tests/node_modules/.bin/playwright install chromium webkit
 ./build.sh
 ./tests/guide.sh
+node tests/site.cjs
 ./tests/mobile.sh
 TEST_MULTI=1 go test -race -count=1 -v -run '^TestBrowserOutputs$' -timeout 120s .
 ./tests/loop.sh
@@ -120,3 +121,25 @@ Before recommending a device combination, also verify a real phone's
 certificate trust, browser permission, OS driver loading, the recording app's
 input level and mute behavior. Automated audio fixtures cover a different
 part of the path.
+
+## Update signing and website
+
+The build checks extraction of each real distribution. The publish job builds
+`cmd/sign-update` first. Only the signing step receives the environment secret
+`PHONE_MIC_UPDATE_SEED`, a standard Base64 Ed25519 seed (32 bytes before
+encoding). The `phone-mic-releases` environment is restricted to version
+tags. The signer checks against `internal/update/release.pub`, signs the
+exact JSON payload and verifies it before release. The manifest and its
+digest ship alongside the packages. Missing or mismatched keys stop publication.
+
+Keep signing material out of the working tree and logs. A planned key
+rotation requires a transition release signed with the previous key and
+built to trust the next key. Update the signer and verifier accordingly
+before changing the secret. If the old key is lost or compromised, suspend
+automatic release and distribute a verified, manual upgrade with a new
+trust anchor. Forks need their own release URLs, key pair and job guard.
+
+Bump `driver/VERSION` only for an actual Mac driver change. In-app updates
+never elevate privileges or install system drivers. The static website lives
+in `docs/` on main. Run `node tests/site.cjs` after the browser setup above
+to test both languages, the demo and each download.

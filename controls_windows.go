@@ -287,7 +287,7 @@ func (u *winPanel) paintItem(p painter, v *winItem, w, h int, state uint32) {
 		if v.style == sound {
 			bg, fg = card, mint
 		}
-		if v == u.toggle && u.srv == nil || v == u.cable && v.warning {
+		if v == u.toggle && u.srv == nil || v == u.cable && v.warning || v == u.upgrade && v.warning {
 			bg, fg = mint, 0x093830
 		}
 		if v == u.rotate && v.warning {

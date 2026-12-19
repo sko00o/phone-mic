@@ -6,6 +6,7 @@ import math
 import os
 import socket
 import subprocess
+import sys
 from pathlib import Path
 
 import gi
@@ -102,7 +103,13 @@ class Panel:
             bar=pack(mark,box());bar.set_name("wave")
             bar.set_size_request(4,height);bar.set_valign(Gtk.Align.CENTER)
         label(head,"Phone Mic","brand")
-        label(head,ui("虚拟麦克风", "Virtual microphone"),"sub",True).set_tooltip_text(socket.gethostname())
+        vpath=HERE/"VERSION"
+        self.version=vpath.read_text().strip() if vpath.is_file() else ""
+        label(head,"v"+self.version if self.version else ui("虚拟麦克风","Virtual microphone"),"sub",True).set_tooltip_text(socket.gethostname())
+        self.offered=""
+        self.update_status=""
+        self.update_button=button(head,ui("检查更新","Check updates"),self.update)
+        self.update_button.set_tooltip_text(ui("从 GitHub 检查正式版","Check GitHub for a stable release"))
         self.badge=pack(head,box(False,8));self.badge.set_name("badge")
         self.badge.set_valign(Gtk.Align.CENTER)
         label(self.badge,"●","indicator")
@@ -148,6 +155,7 @@ class Panel:
         try:
             v=read("rotate" if rotate else ("pair" if not self.last or self.count%20==0 else "status"))
         except (OSError,ValueError):
+            if self.offered:self.offer(False)
             self.last=None;self.current=None;self.qr.clear();self.pin.set_text("···· ····")
             self.state.set_text(ui("接收已停止", "Stopped"));self.address.set_text(ui("点击「开始接收」重新连接", "Start receiving to reconnect"))
             self.power.set_label(ui("开始接收", "Start receiving"));self.change.set_sensitive(False);self.cert.set_sensitive(False)
@@ -158,6 +166,17 @@ class Panel:
             style(self.device,"warning",False);style(self.change,"disconnect",False)
             return True
         self.current=v
+        if v.get("Version") and self.version and v["Version"]!=self.version:
+            try:
+                if (HERE/"VERSION").read_text().strip()==v["Version"]:self.reopen()
+            except OSError:
+                pass  # The service is still replacing files. Re-check on the next tick.
+        state=v.get("Updates") or {}
+        if state.get("Phase")=="available" and self.update_status!="error":
+            self.offered=state["Latest"]
+        if self.offered:self.offer(v["Active"])
+        elif not self.update_status and state.get("Phase")=="current":
+            self.update_button.set_label(ui("已是最新","Up to date"))
         self.power.set_name("power")
         style(self.qr,"offline",False)
         style(self.badge,"warning",v["Muted"])
@@ -178,6 +197,49 @@ class Panel:
         self.peak=max(self.peak*.45,min(1,max(0,1+math.log10(max(1e-6,v['Level']))/3))) if v['Active'] and not v['Muted'] else 0
         self.bar.set_value(round(self.peak*METER_BARS))
         return True
+    def reopen(self):
+        os.execv(sys.executable,[sys.executable,str(HERE/"panel.py")])
+    def offer(self,active):
+        self.update_button.set_sensitive(not active)
+        self.update_button.set_name("power" if active else "main")
+        title=ui("停止传音再更新","Stop stream first") if active else ui("更新至 ","Update to ")+self.offered
+        self.update_button.set_label(title)
+        self.update_button.set_tooltip_text(ui("安装后自动重开窗口，需重新扫码","Reopens after installation. Scan the new QR code."))
+    def update(self,widget):
+        if self.busy or (self.offered and (self.current or {}).get("Active")):return
+        self.busy=True
+        for b in (self.power,self.change,self.update_button):b.set_sensitive(False)
+        command=[str(HERE/"phone-mic"),"update-json"]
+        if self.offered:command.append(self.offered)
+        self.update_button.set_label(ui("更新中…","Updating…") if self.offered else ui("检查中…","Checking…"))
+        try:
+            proc=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        except OSError:
+            self.update_done({"Phase":"error"})
+            return
+        def done():
+            if proc.poll() is None:return True
+            try:result=json.loads(proc.stdout.read())
+            except ValueError:result={"Phase":"error"}
+            self.update_done(result)
+            return False
+        GLib.timeout_add(200,done)
+    def update_done(self,result):
+        self.busy=False
+        self.offered=""
+        self.update_status=result["Phase"]
+        if self.update_status=="done":self.reopen();return
+        for b in (self.power,self.update_button):b.set_sensitive(True)
+        self.update_button.set_name("power")
+        if self.update_status=="available":self.offered=result["Latest"]
+        elif self.update_status=="error":
+            labels={"invalid":("校验失败 · 重试","Invalid · Retry"),"network":("网络错误 · 重试","Offline · Retry"),
+                "launch":("已回退 · 重试","Rolled back · Retry"),"busy":("稍后重试","Retry later"),
+                "restore":("需重新安装","Reinstall app"),"location":("检查目录权限","Check folder")}
+            self.update_button.set_label(ui(*labels.get(result.get("Error"),("重新检查","Check again"))))
+        else:self.update_button.set_label(ui("已是最新","Up to date"))
+        self.last=None
+        self.tick()
     def rotate(self,widget): self.tick(True)
     def toggle(self,widget):
         action='stop' if self.current else 'start'
@@ -210,6 +272,7 @@ def main():
         controller=Panel(w)
         controller.tick()
         controller.timer=GLib.timeout_add(350,controller.tick)
+        w.connect('delete-event',lambda *_:controller.busy)
         w.connect('destroy',lambda _:GLib.source_remove(controller.timer))
         w.show_all()
     app.connect("activate",activate)

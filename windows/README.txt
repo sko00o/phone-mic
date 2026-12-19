@@ -33,3 +33,12 @@ Phone Mic for Windows 10 and 11 • x64
 To remove, close Phone Mic and delete the extracted folder. After removing
 the matching certificate trust on the phone, you can remove the files in
 %LOCALAPPDATA%\Phone Mic\TLS. Use the vendor's installer to manage VB-CABLE.
+
+Updates
+Keep the entire PhoneMic folder including VERSION in a writable local
+directory. The receiver checks GitHub at startup and every 24 hours. End
+the stream and choose Update to … to verify and install the new version.
+Leave the reopened app running for a few seconds to clear the previous
+files. Scan again. VB-CABLE, shortcuts and certificates stay in place.
+A startup failure triggers a rollback attempt. Set PHONE_MIC_NO_UPDATE_CHECK=1
+at launch to disable background checks.

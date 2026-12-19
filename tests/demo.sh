@@ -17,10 +17,13 @@ capture() {
 }
 export TEST_PHONE_FILE="$work/zh-endpoint.json"
 .cache/preview-test -AppleLanguages "(zh-Hans)"
+cp .cache/preview-live.png "$work/mac.zh-CN.png"
 capture --poster-only --zh-CN
 export TEST_PHONE_FILE="$work/en-endpoint.json"
 .cache/preview-test -AppleLanguages "(en)"
+cp .cache/preview-live.png "$work/mac.png"
 capture "$@"
+mv "$work/mac.png" "$work/mac.zh-CN.png" docs/media/
 mv "$work/preview.png" docs/media/preview.png
 mv "$work/preview.zh-CN.png" docs/media/preview.zh-CN.png
 if [[ "${1:-}" == --poster-only ]]; then exit 0; fi

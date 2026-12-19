@@ -8,6 +8,7 @@ package main
 import "C"
 import (
 	"encoding/json"
+	"local/phonemic/internal/update"
 	"sync"
 	"unsafe"
 )
@@ -93,3 +94,44 @@ func PMAddresses() *C.char {
 	return C.CString(string(b))
 }
 func main() {}
+
+//export PMBuildVersion
+func PMBuildVersion() *C.char { return C.CString(buildVersion) }
+
+//export PMResumeStopped
+func PMResumeStopped() C.int {
+	if update.ResumeStopped() {
+		return 1
+	}
+	return 0
+}
+
+//export PMUpdatesStarted
+func PMUpdatesStarted(ok C.int) {
+	update.Ready(buildVersion, ok != 0)
+	watchDesktop()
+}
+
+//export PMUpdatesStop
+func PMUpdatesStop() { stopDesktopUpdates() }
+
+//export PMCheckOrInstall
+func PMCheckOrInstall() {
+	shared.Lock()
+	defer shared.Unlock()
+	clickUpdate(shared.s)
+}
+
+//export PMUpdateStatus
+func PMUpdateStatus(zh C.int) *C.char {
+	shared.Lock()
+	defer shared.Unlock()
+	recoverReceiver := finishDesktop(shared.s)
+	if recoverReceiver {
+		shared.s = nil
+	}
+	v := updateLabel(upgrades.State(), zh != 0, shared.s != nil && shared.s.status().Active)
+	v.Recover = recoverReceiver
+	b, _ := json.Marshal(v)
+	return C.CString(string(b))
+}

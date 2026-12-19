@@ -17,7 +17,10 @@ if [[ $# == 0 ]];then
     unset PIPEWIRE_REMOTE PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME DBUS_SESSION_BUS_ADDRESS
     dest="$HOME/.local/lib/phone-mic"
     mkdir -p -m 700 "$dest" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
-    cp linux/desktop/{panel.py,phone-mic.png} linux/.build/phone-mic linux/native/phone-mic-source .cache/receiver.test "$dest/"
+    export PHONE_MIC_NO_UPDATE_CHECK=1
+    cp VERSION linux/desktop/{panel.py,phone-mic.png} linux/.build/phone-mic linux/native/phone-mic-source .cache/receiver.test "$dest/"
+    test "$("$dest/phone-mic" version)" = "$(cat VERSION)"
+    "$dest/phone-mic" update-json "$(cat VERSION)" | python3 -c 'import sys,json; assert json.load(sys.stdin)["Error"] == "invalid"'
     ./linux/desktop/install.sh
     dbus-run-session -- ./scripts/linux-test.sh --isolated
     exit 0

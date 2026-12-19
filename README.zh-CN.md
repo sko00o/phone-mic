@@ -1,6 +1,6 @@
 # Phone Mic
 
-[English](README.md) · [观看操作演示](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4) · [开源许可](LICENSE)
+[English](README.md) · [项目主页](https://sko00o.github.io/phone-mic/?lang=zh) · [观看操作演示](https://github.com/sko00o/phone-mic/releases/latest/download/PhoneMic-Demo.mp4) · [开源许可](LICENSE)
 
 把手机变成电脑的无线麦克风，支持 **macOS、Windows 和 Linux**。在电脑上打开 Phone Mic，用手机扫码，在 Safari 或 Chrome 中即可通过局域网传音。手机无需安装 App，也无需注册账号。
 
@@ -28,6 +28,12 @@
 
 - **Windows**　安装官方 [VB-CABLE](https://vb-audio.com/Cable/) 并重启后，解压运行 PhoneMic.exe。Phone Mic 将声音送入 CABLE Input，录音或通话应用的麦克风选 **CABLE Output**。安装驱动后，检查普通播放和通话输出是否仍是常用的扬声器或耳机。没有虚拟线时可以先测手机音量。第三方驱动由厂商提供，Windows 接收程序未做 Authenticode 签名。
 - **macOS**　解压后打开 Phone Mic，按窗口指引安装内置的 Core Audio 驱动。安装驱动需要管理员验证。应用和驱动使用本地签名，未经 Apple 公证。若系统未加载驱动，请先保存工作再重新启动。独立的 PhoneMic-Driver.pkg 与应用内的副本一致。
+
+## 一键更新
+
+从 v1.5 起，接收端会在启动时和之后每隔 24 小时向 GitHub 检查正式版。看到「更新至 …」时，先结束传音，再点一次更新。静音时仍在连接，程序会等你断开。下载后会校验发布清单签名和安装包。更新成功会清理上一版程序，保留证书、设置和已安装的驱动。新版启动失败会尝试回退。重开后请重新扫码。
+
+没有桌面的 Linux 服务器可用 `~/.local/bin/phone-mic check-update` 检查，运行 `~/.local/bin/phone-mic update` 更新。更新请求不会附带音频、局域网地址或配对信息。用环境变量 `PHONE_MIC_NO_UPDATE_CHECK=1` 启动接收端可关闭后台检查。[首次升级和恢复说明](docs/updates.md#中文)
 
 ## 连接手机
 
@@ -63,4 +69,4 @@ Phone Mic 采用 [GPL-3.0-only](LICENSE) 开源，可下载[与安装包对应�
 
 [Mac 驱动与上游来源](docs/macos.md) · [Linux 接收服务](linux/开发说明.md) · [Windows 接收器](windows/使用说明.txt)
 
-Mac 驱动基于 BlackHole v0.7.2，保留 [上游完整源码及 GPL v3 许可](driver/upstream)。发布包包含相应驱动源码和修改，驱动安装包内附上游许可。Linux 与 Windows 版本使用 go-qrcode，Windows 另使用 golang.org/x/sys。第三方许可随相应产物提供。
+Mac 驱动基于 BlackHole v0.7.2，保留 [上游完整源码及 GPL v3 许可](driver/upstream)。发布包包含相应驱动源码和修改，驱动安装包内附上游许可。Linux 与 Windows 版本使用 go-qrcode，macOS 与 Windows 版本使用 golang.org/x/sys。第三方许可随相应产物提供。

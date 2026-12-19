@@ -70,3 +70,18 @@ unit `~/.config/systemd/user/phone-mic.service` and optional launcher
 `~/.local/share/applications/local.phonemic.LinuxPanel.desktop`. Run
 `systemctl --user daemon-reload`. Remove the certificate trust on the phone
 before clearing `~/.local/state/phone-mic` and exported pairing pages.
+
+## Updates
+
+The service checks GitHub at startup and every 24 hours. End streaming and
+click **Update to …** or use the installed commands as the same user.
+
+    ~/.local/bin/phone-mic version
+    ~/.local/bin/phone-mic check-update
+    ~/.local/bin/phone-mic update
+
+Phone Mic verifies the signed manifest and package and preserves the service,
+its startup settings and certificates. It removes old binaries after success
+and tries to roll back on service startup failure. Scan again after restart.
+Set `PHONE_MIC_NO_UPDATE_CHECK=1` in the service environment to disable
+background checks.

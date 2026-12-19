@@ -19,7 +19,7 @@ cp .cache/PhoneMic.icns dist/PhoneMic-Driver.pkg 使用说明.txt docs/Mac.txt L
 mkdir -p "$contents/Resources/"{licenses,en.lproj,zh-Hans.lproj}
 cp native/en.lproj/InfoPlist.strings "$contents/Resources/en.lproj/"
 cp native/zh-Hans.lproj/InfoPlist.strings "$contents/Resources/zh-Hans.lproj/"
-cp licenses/Go-BSD.txt "$contents/Resources/licenses/"
+cp licenses/{Go-BSD,x-sys-BSD}.txt "$contents/Resources/licenses/"
 for arch in arm64 x86_64; do
   goarch=amd64
   if [[ "$arch" == arm64 ]];then goarch=arm64;fi

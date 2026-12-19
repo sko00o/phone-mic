@@ -20,6 +20,7 @@ import (
 	"time"
 
 	qrcode "github.com/skip2/go-qrcode"
+	"local/phonemic/internal/update"
 )
 
 var chinese = func() bool {
@@ -35,6 +36,9 @@ var chinese = func() bool {
 var pageHTML string
 
 type consoleView struct {
+	Version                                                       string
+	Updates                                                       update.State
+	Reserved                                                      bool
 	Address, Name, PIN, Link, Leaf, Root, CertPath, Client, Error string
 	Active, Muted, Driver, Default, Reading                       bool
 	Frames, Played, Accepted, Dropped                             uint64
@@ -85,7 +89,10 @@ func console(l net.Listener, s *server, d *linuxSource) {
 			if err != nil {
 				return
 			}
+			reserved := false
 			switch command {
+			case "reserve-update\n":
+				reserved = s.reserveUpdate()
 			case "rotate\n":
 				s.rotate()
 			case "status\n", "pair\n":
@@ -93,7 +100,7 @@ func console(l net.Listener, s *server, d *linuxSource) {
 				return
 			}
 			v := s.status()
-			x := consoleView{Address: strings.SplitN(v.URL, "#", 2)[0], Name: host, Leaf: v.Leaf, Root: v.Root, CertPath: v.CertPath, Client: v.Client,
+			x := consoleView{Version: buildVersion, Updates: linuxUpdates.State(), Reserved: reserved, Address: strings.SplitN(v.URL, "#", 2)[0], Name: host, Leaf: v.Leaf, Root: v.Root, CertPath: v.CertPath, Client: v.Client,
 				Active: v.Active, Muted: v.Muted, Driver: v.Driver, Default: v.Default, Frames: v.Frames, Played: v.Played, Level: v.Level, Error: v.Error}
 			if state := d.state.Load(); state != nil {
 				x.Node = state.Node
@@ -171,6 +178,7 @@ func serve(ip string) error {
 	if err = os.Chmod(path, 0600); err != nil {
 		return err
 	}
+	go linuxUpdates.Watch(ctx)
 	go console(listener, s, dev)
 	log.Printf("Phone Mic ready on %s (local subnet %s), PipeWire source phone_mic", s.host, s.net)
 	check := time.NewTicker(20 * time.Second)
@@ -210,6 +218,11 @@ func run(args []string) error {
 	}
 	action := "status"
 	switch command {
+	case "version", "--version":
+		fmt.Println(buildVersion)
+		return nil
+	case "check-update", "update", "update-json":
+		return linuxUpdateCommand(args)
 	case "serve":
 		if len(args) != 2 {
 			return errors.New("usage: phone-mic serve PRIVATE_IPV4")
@@ -221,7 +234,7 @@ func run(args []string) error {
 		action = "rotate"
 	case "status", "json", "certificate":
 	default:
-		return errors.New("usage: phone-mic [status|pair|rotate|json|pair-json|qr|page|certificate]")
+		return errors.New("usage: phone-mic [status|pair|rotate|json|pair-json|qr|page|certificate|version|check-update|update]")
 	}
 	v, err := request(action)
 	if err != nil {
@@ -266,6 +279,10 @@ func run(args []string) error {
 	}
 	fmt.Printf(ui("Phone Mic · %s    %s\n%s · %s · 默认输入=%t\n", "Phone Mic · %s    %s\n%s · %s · Default input=%t\n"), v.Name, v.Address, conn, source, v.Default)
 	if action == "status" {
+		if v.Updates.Phase == "available" {
+			fmt.Printf(ui("可更新到 %s，运行 phone-mic update。\n", "Update %s available. Run phone-mic update.\n"), v.Updates.Latest)
+		}
+
 		fmt.Printf(ui("接收 %d 帧 · 应用读取 %d 帧 · 驱动丢弃 %d 帧\n用 phone-mic pair 查看私密配对码和二维码。\n", "Frames received %d · read %d · discarded %d\nRun phone-mic pair for the private PIN and QR code.\n"), v.Frames, v.Played, v.Dropped)
 		return nil
 	}

@@ -50,3 +50,11 @@ To uninstall, stop receiving and quit. Remove only PhoneMic.driver from
 /Library/Audio/Plug-Ins/HAL using Finder and authenticate if prompted.
 Save your work and restart. Remove Phone Mic.app. After removing the trust
 on the phone, you can delete ~/Library/Application Support/PhoneMic/.
+
+Updates
+Keep the app in a writable local folder such as ~/Applications. It checks
+GitHub at startup and every 24 hours. End the stream, choose Update to …
+and scan the new QR code after it reopens. The app verifies the signed
+manifest and download, keeps the existing driver and certificates and
+removes the old app after success. A failed launch triggers a rollback
+attempt. Set PHONE_MIC_NO_UPDATE_CHECK=1 at launch to skip background checks.

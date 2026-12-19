@@ -31,7 +31,22 @@ func qrImage(_ value:String) -> NSImage? {
     guard let result=CIContext().createCGImage(large,from:large.extent) else{return nil}
     return NSImage(cgImage:result,size:large.extent.size)
 }
+struct ReleaseView: Decodable {
+    var Text=ui("检查更新","Check updates"), Hint=""
+    var Disabled=false, Offer=false, Done=false, Recover=false
+}
 @MainActor final class Receiver:ObservableObject {
+    @Published var release=ReleaseView()
+    func updateAction(){
+        PMCheckOrInstall()
+        releaseStatus()
+    }
+    func releaseStatus(){
+        guard let info:ReleaseView=decode(PMUpdateStatus(usesChinese ? 1:0)) else{return}
+        if info.Done{ NSApp.terminate(nil);return }
+        if info.Recover{start()}
+        release=info
+    }
     @Published var current=Snapshot()
     @Published var interfaces:[Endpoint]=[]
     @Published var address=""
@@ -63,7 +78,9 @@ func qrImage(_ value:String) -> NSImage? {
     func appear(){
         guard timer==nil else{return}
         discover()
-        start()
+        if PMResumeStopped() == 1{stopped=true;refresh()}else{start()}
+        PMUpdatesStarted(stopped || isServing || interfaces.isEmpty ? 1:0)
+        releaseStatus()
         timer=Timer.scheduledTimer(withTimeInterval:0.1,repeats:true){ [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -83,6 +100,7 @@ func qrImage(_ value:String) -> NSImage? {
             if address != before && !stopped{start()}
         }
         if ticks%10==0 || current.Active {refresh()}
+        if ticks%4==0{releaseStatus()}
     }
     func refresh(){
         guard let s:Snapshot=decode(PMStatus()) else{return}
@@ -127,6 +145,13 @@ let amber=Color(red:1,green:0.82,blue:0.6)
 private let panelCard=Color(red:0.078,green:0.192,blue:0.212)
 
 private struct ReceiverHeader:View {
+    @ObservedObject var receiver:Receiver
+    private static let buildVersion:String = {
+        guard let value=PMBuildVersion() else{return ""}
+        defer{free(value)}
+        return String(cString:value)
+    }()
+    var version:String {Self.buildVersion}
     let title:String
     let warning:Bool
     var body:some View {
@@ -138,8 +163,15 @@ private struct ReceiverHeader:View {
                 }
             }.accessibilityHidden(true)
             Text("Phone Mic").font(.system(size:26,weight:.semibold,design:.rounded))
-            Text(ui("虚拟麦克风", "Virtual microphone")).font(.system(size:13)).foregroundStyle(dim)
+            Text("v"+version).font(.system(size:13)).foregroundStyle(dim)
             Spacer()
+            Button(action:receiver.updateAction) {
+                Label(receiver.release.Text,systemImage:receiver.release.Offer ? "arrow.down.circle.fill" : "arrow.triangle.2.circlepath")
+                    .font(.system(size:12,weight:.medium)).lineLimit(1)
+                    .foregroundStyle(receiver.release.Offer ? Color.black : mintInk)
+                    .padding(.vertical,8).padding(.horizontal,12)
+                    .background(receiver.release.Offer ? mintInk : mintInk.opacity(0.09),in:Capsule())
+            }.buttonStyle(.plain).disabled(receiver.release.Disabled).help(receiver.release.Hint)
             HStack(spacing:8) {
                 Circle().frame(width:8,height:8)
                 Text(title).font(.system(size:13,weight:.medium))
@@ -201,7 +233,7 @@ struct Panel:View{
         let s=r.current
         let up=r.isServing
         VStack(alignment:.leading,spacing:20){
-            ReceiverHeader(title:r.status,warning:!up || r.stalled || s.Muted || (s.Active && s.AudioError != 0))
+            ReceiverHeader(receiver:r,title:r.status,warning:!up || r.stalled || s.Muted || (s.Active && s.AudioError != 0))
             HStack(alignment:.center,spacing:30){
                 VStack(spacing:12){
                     ZStack{
@@ -294,7 +326,7 @@ struct Panel:View{
 }
 final class AppDelegate:NSObject,NSApplicationDelegate{
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
-    func applicationWillTerminate(_ notification:Notification){PMStop()}
+    func applicationWillTerminate(_ notification:Notification){PMUpdatesStop();PMStop()}
 }
 #if !GUIDE_TEST
 @main struct PhoneMic:App{

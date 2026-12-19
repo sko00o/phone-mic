@@ -38,6 +38,7 @@ func (p *Plan) launch(exe string, stopped bool) error {
 		return err
 	}
 	cmd := exec.Command(exe)
+	prepareChild(cmd)
 	flag := "0"
 	if stopped {
 		flag = "1"

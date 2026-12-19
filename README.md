@@ -49,8 +49,7 @@ previous version. Scan the new QR code after restart.
 
 On a Linux server use `~/.local/bin/phone-mic check-update` and
 `~/.local/bin/phone-mic update`. For offline networks, start the receiver with
-`PHONE_MIC_NO_UPDATE_CHECK=1` to disable background checks. Only the updater
-contacts GitHub for these downloads. No audio, LAN address or pairing data
+`PHONE_MIC_NO_UPDATE_CHECK=1` to disable background checks. The updater uses GitHub Releases and can fall back to the public GitHub API. No audio, LAN address or pairing data
 is included in the request. [First upgrade and recovery](docs/updates.md)
 
 ## Make your first call

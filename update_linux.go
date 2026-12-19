@@ -38,7 +38,7 @@ func serviceHealthy(version string) bool {
 }
 
 func installLinux(version string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	if v, err := request("status"); err == nil && v.Active {
 		return update.ErrBusy

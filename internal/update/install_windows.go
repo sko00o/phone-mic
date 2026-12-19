@@ -3,11 +3,15 @@ package update
 import (
 	"debug/pe"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"golang.org/x/sys/windows"
 )
+
+// A Windows GUI process already lives independently of its parent's terminal.
+func prepareChild(*exec.Cmd) {}
 
 func lock(string) (func(), error) {
 	name, _ := windows.UTF16PtrFromString("Local\\PhoneMicReleaseUpdate")

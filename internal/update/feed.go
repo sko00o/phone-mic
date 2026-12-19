@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -76,10 +77,11 @@ type Artifact struct {
 	SHA256 string `json:"sha256"`
 }
 type Release struct {
-	Schema  int                 `json:"schema"`
-	Repo    string              `json:"repository"`
-	Version string              `json:"version"`
-	Files   map[string]Artifact `json:"files"`
+	Schema    int                 `json:"schema"`
+	Repo      string              `json:"repository"`
+	Version   string              `json:"version"`
+	Files     map[string]Artifact `json:"files"`
+	alternate *githubRelease      // Transport hint only. Never encoded or used in verification.
 }
 type envelope struct {
 	Data      json.RawMessage `json:"release"`
@@ -116,7 +118,7 @@ func SignedManifest(version string, dir string, seed []byte) ([]byte, error) {
 	if !bytes.Equal(key.Public().(ed25519.PublicKey), publicKey()) {
 		return nil, ErrInvalid
 	}
-	r := Release{1, Repository, version, map[string]Artifact{}}
+	r := Release{Schema: 1, Repo: Repository, Version: version, Files: map[string]Artifact{}}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
@@ -151,7 +153,7 @@ func SignedManifest(version string, dir string, seed []byte) ([]byte, error) {
 
 func safeHost(u *url.URL) bool {
 	return u.Scheme == "https" && u.User == nil && u.Port() == "" && slices.Contains([]string{
-		"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com",
+		"github.com", "api.github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com",
 	}, u.Host)
 }
 
@@ -160,8 +162,18 @@ type client struct {
 	http *http.Client
 }
 
+// Bound connection setup separately from larger transfers on slow links.
+var releaseTransport = func() *http.Transport {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	dialer := &net.Dialer{Timeout: 9 * time.Second, KeepAlive: 30 * time.Second}
+	tuneReleaseSockets(dialer)
+	tr.DialContext = dialer.DialContext
+	tr.ResponseHeaderTimeout = 14 * time.Second
+	return tr
+}()
+
 func official() client {
-	return client{publicKey(), &http.Client{CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	return client{publicKey(), &http.Client{Transport: releaseTransport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) > 5 || !safeHost(r.URL) {
 			return ErrInvalid
 		}
@@ -169,15 +181,23 @@ func official() client {
 	}}}
 }
 
-func (c client) fetch(ctx context.Context, path string, limit int64, dst io.Writer) (int64, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedBase+path, nil)
+func (c client) fetch(ctx context.Context, address string, limit int64, dst io.Writer) (int64, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil || !safeHost(req.URL) {
 		return 0, ErrInvalid
 	}
 	req.Header.Set("User-Agent", "Phone-Mic-Updater")
 	req.Header.Set("Accept-Encoding", "identity")
 	req.Header.Set("Cache-Control", "no-cache")
+	if strings.HasPrefix(address, apiBase+"assets/") {
+		req.Header.Set("Accept", "application/octet-stream")
+	} else if strings.HasPrefix(address, apiBase) {
+		req.Header.Set("Accept", "application/vnd.github+json")
+	}
 	resp, err := c.http.Do(req)
+	if errors.Is(err, ErrInvalid) {
+		return 0, ErrInvalid
+	}
 	if err != nil {
 		return 0, ErrNetwork
 	}
@@ -199,16 +219,20 @@ func (c client) fetch(ctx context.Context, path string, limit int64, dst io.Writ
 }
 
 func (c client) latest(ctx context.Context) (Release, error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
+	primary, cancel := context.WithTimeout(ctx, 10*time.Second)
 	var b bytes.Buffer
-	if _, err := c.fetch(ctx, "latest/download/"+Manifest, maxFeed, &b); err != nil {
+	_, err := c.fetch(primary, feedBase+"latest/download/"+Manifest, maxFeed, &b)
+	cancel()
+	if err == nil {
+		return decode(b.Bytes(), c.key)
+	}
+	if !errors.Is(err, ErrNetwork) || ctx.Err() != nil {
 		return Release{}, err
 	}
-	return decode(b.Bytes(), c.key)
+	return c.latestViaAPI(ctx)
 }
 
-// Latest downloads only the small, signed public manifest, never pairing data.
+// Latest checks public release metadata without sending any pairing data.
 func Latest(ctx context.Context, current string) (string, error) {
 	if !stable.MatchString(current) {
 		return "", ErrInvalid
@@ -229,17 +253,48 @@ func (c client) download(ctx context.Context, r Release, platform string, f *os.
 	if name == "" || !stable.MatchString(r.Version) || a.Size < 1 || a.Size > maxArchive {
 		return ErrInvalid
 	}
-	h := sha256.New()
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Minute)
 	defer cancel()
-	n, err := c.fetch(ctx, "download/v"+r.Version+"/"+name, a.Size, io.MultiWriter(f, h))
-	if err != nil {
-		return err
+	direct := feedBase + "download/v" + r.Version + "/" + name
+	download := func(address string) error {
+		if err := f.Truncate(0); err != nil {
+			return err
+		}
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+		h := sha256.New()
+		n, err := c.fetch(ctx, address, a.Size, io.MultiWriter(f, h))
+		if err != nil {
+			return err
+		}
+		if n != a.Size || hex.EncodeToString(h.Sum(nil)) != a.SHA256 {
+			return ErrInvalid
+		}
+		return f.Sync()
 	}
-	if n != a.Size || hex.EncodeToString(h.Sum(nil)) != a.SHA256 {
+	// Fall back only on a transport failure. A wrong signature, digest,
+	// URL, length or version stops the update immediately.
+	meta := r.alternate
+	if meta == nil {
+		if err := download(direct); !errors.Is(err, ErrNetwork) || ctx.Err() != nil {
+			return err
+		}
+		index, err := c.metadata(ctx, r.Version)
+		if err != nil {
+			return err
+		}
+		meta = &index
+	}
+	file, err := meta.find(name, a.Size)
+	if err != nil || file.Size != a.Size || meta.Tag != "v"+r.Version {
 		return ErrInvalid
 	}
-	return f.Sync()
+	err = download(file.endpoint())
+	if r.alternate != nil && errors.Is(err, ErrNetwork) && ctx.Err() == nil {
+		return download(direct)
+	}
+	return err
 }
 
 func supported() bool {

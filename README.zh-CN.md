@@ -33,7 +33,7 @@
 
 从 v1.5 起，接收端会在启动时和之后每隔 24 小时向 GitHub 检查正式版。看到「更新至 …」时，先结束传音，再点一次更新。静音时仍在连接，程序会等你断开。下载后会校验发布清单签名和安装包。更新成功会清理上一版程序，保留证书、设置和已安装的驱动。新版启动失败会尝试回退。重开后请重新扫码。
 
-没有桌面的 Linux 服务器可用 `~/.local/bin/phone-mic check-update` 检查，运行 `~/.local/bin/phone-mic update` 更新。更新请求不会附带音频、局域网地址或配对信息。用环境变量 `PHONE_MIC_NO_UPDATE_CHECK=1` 启动接收端可关闭后台检查。[首次升级和恢复说明](docs/updates.md#中文)
+没有桌面的 Linux 服务器可用 `~/.local/bin/phone-mic check-update` 检查，运行 `~/.local/bin/phone-mic update` 更新。更新通过 GitHub Releases 下载，网络异常时可改用 GitHub 官方 API。请求不会附带音频、局域网地址或配对信息。用环境变量 `PHONE_MIC_NO_UPDATE_CHECK=1` 启动接收端可关闭后台检查。[首次升级和恢复说明](docs/updates.md#中文)
 
 ## 连接手机
 

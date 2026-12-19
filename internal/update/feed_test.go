@@ -42,7 +42,7 @@ func TestStableOrdering(t *testing.T) {
 }
 
 func sample(data []byte) Release {
-	r := Release{1, Repository, "2.1.0", map[string]Artifact{}}
+	r := Release{Schema: 1, Repo: Repository, Version: "2.1.0", Files: map[string]Artifact{}}
 	for _, file := range assetNames {
 		r.Files[file] = Artifact{int64(len(data)), fmt.Sprintf("%x", sha256.Sum256(data))}
 	}

@@ -5,10 +5,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
+
+// Keep the new receiver in its own session if the original app was
+// launched by a terminal or a short-lived installer.
+func prepareChild(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 func plist(dir, key string) string {
 	b, err := exec.Command("/usr/bin/plutil", "-extract", key, "raw", filepath.Join(dir, "Contents", "Info.plist")).Output()

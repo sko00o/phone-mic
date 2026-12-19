@@ -22,7 +22,7 @@ On a headless Linux machine, run as the user who installed it.
 ~/.local/bin/phone-mic update
 ```
 
-Automatic checks fetch a signed manifest from GitHub Releases. Package downloads start only after your action. The transfer uses HTTPS and includes no pairing data or audio. GitHub can see the usual web request information, such as the public IP. To turn off background checks, set `PHONE_MIC_NO_UPDATE_CHECK=1` in the receiver's launch environment. On Linux, use the service environment. Manual checks still work.
+Automatic checks fetch a signed manifest from GitHub Releases. From v1.5.1, if a direct request fails, the updater can look up the same release through the public GitHub API and verify it against the same signing key. Package downloads start only after your action. The transfer uses HTTPS and includes no pairing data or audio. GitHub can see the usual web request information, such as the public IP. To turn off background checks, set `PHONE_MIC_NO_UPDATE_CHECK=1` in the receiver's launch environment. On Linux, use the service environment. Manual checks still work.
 
 ## If something goes wrong
 
@@ -44,6 +44,6 @@ Automatic checks fetch a signed manifest from GitHub Releases. Package downloads
 
 接收端在启动时及运行期间每隔 24 小时检查一次 GitHub 正式版，也可以点窗口上方的「检查更新」。发现新版后先结束传音，静音也要断开。点击「更新至 …」并等待完成。接收端会保持原来的启停状态，重新接收时请扫新二维码。更新仅替换应用，无需管理员权限。
 
-服务器用安装时的普通账号运行 `~/.local/bin/phone-mic check-update` 检查，用 `~/.local/bin/phone-mic update` 安装。后台检查只下载签名清单，安装包等你确认后才下载。GitHub 会收到公网 IP 等常规请求信息。请求不会携带配对数据和音频。将接收端启动环境中的 `PHONE_MIC_NO_UPDATE_CHECK` 设为 `1` 可关闭后台检查，仍可手动检查。Linux 在用户服务环境中设置。
+服务器用安装时的普通账号运行 `~/.local/bin/phone-mic check-update` 检查，用 `~/.local/bin/phone-mic update` 安装。后台检查只读取发布信息和签名清单，安装包等你确认后才下载。从 v1.5.1 起，直接连接失败时会改用 GitHub 官方 API 获取同一版本，仍然使用相同公钥验签。GitHub 会收到公网 IP 等常规请求信息。请求不会携带配对数据和音频。将接收端启动环境中的 `PHONE_MIC_NO_UPDATE_CHECK` 设为 `1` 可关闭后台检查，仍可手动检查。Linux 在用户服务环境中设置。
 
 如果网络不可用或校验失败，可以稍后重试，局域网收音仍能工作。Windows 更新完成后请保持窗口打开几秒，让系统释放旧程序。新版启动失败时会尝试恢复。如果遇到断电或提示需重新安装，请保留隐藏的 `.phone-mic-update-…` 备份目录，从已校验的正式包重新安装，并保留证书和设置。请勿在公开反馈中附带私钥、二维码或配对链接。

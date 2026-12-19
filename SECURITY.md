@@ -32,7 +32,9 @@ for matching source, binary downloads and file checksums.
 
 ## Desktop updates
 
-The receiver checks a fixed HTTPS URL on GitHub Releases. GitHub sees normal
+The receiver checks a fixed HTTPS URL on GitHub Releases. On a network
+failure, it may request the same assets from api.github.com. Only numeric
+asset IDs from the pinned repository are used to construct API download URLs. GitHub sees normal
 request metadata. The request contains no pairing secrets or audio. Starting
 with 1.5.0, a public key embedded in the app verifies an Ed25519 signature over
 the release version, repository and the size and SHA-256 of each desktop
